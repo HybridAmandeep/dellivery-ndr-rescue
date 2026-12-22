@@ -3,27 +3,33 @@
   "name": "dellivery-ndr-rescue",
   "main": "src/worker/index.ts",
   "compatibility_date": "2025-05-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "dellivery-ndr-rescue-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "23091bbe-641f-4669-8125-3f5a726266be",
       "migrations_dir": "migrations"
     }
   ],
   "triggers": {
-    "crons": ["*/2 * * * *"]
+    "crons": [
+      "*/2 * * * *"
+    ]
   },
   "vars": {
     "TMS_BASE_URL": "https://d2fx6o52qv8n2b.cloudfront.net",
-    "EVAL_ENABLED": "false",
+    "EVAL_ENABLED": "true",
     "REMINDER_DELAY_MINUTES": "15",
     "ESCALATION_AFTER_REMINDER_MINUTES": "30"
   },

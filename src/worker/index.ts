@@ -80,7 +80,7 @@ const chatCreateSchema = z.object({
 
 const chatMessageSchema = z.object({
   text: z.string().max(4000),
-  structured: z.record(z.unknown()).optional(),
+  structured: z.record(z.string(), z.unknown()).optional(),
 });
 
 const languageSchema = z.object({
@@ -89,7 +89,7 @@ const languageSchema = z.object({
 
 const confirmSchema = z.object({
   decision: z.enum(["confirm", "edit", "cancel"]),
-  overridePayload: z.record(z.unknown()).optional(),
+  overridePayload: z.record(z.string(), z.unknown()).optional(),
 });
 
 const loginSchema = z.object({
@@ -108,7 +108,7 @@ const opsReplySchema = z.object({
 
 const correctActionSchema = z.object({
   action_type: z.enum(["reattempt", "address", "payment_mode", "rto"]),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   note: z.string().trim().min(3).max(500),
 });
 
