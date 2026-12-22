@@ -66,9 +66,24 @@ export function OpsCaseDetailView({ caseId }: OpsCaseDetailViewProps) {
   const [corrPin, setCorrPin] = useState("");
   const [corrRtoReason, setCorrRtoReason] = useState("Customer refused after ops verification");
   const [corrNote, setCorrNote] = useState("");
+  const [liveConnected, setLiveConnected] = useState(false);
   const [pinCheckBusy, setPinCheckBusy] = useState(false);
   const [pinCheckRes, setPinCheckRes] = useState<PincodeCheckResult | null>(null);
   const activeReqIdRef = useRef<number>(0);
+
+  // Silent background refresh for live SSE/fallback updates (preserves operator draft text & scroll)
+  const refreshDetailSilent = useCallback(async () => {
+    const reqId = activeReqIdRef.current;
+    try {
+      const data = await fetchOpsCaseDetail(caseId);
+      if (reqId !== activeReqIdRef.current) return;
+      setDetail(data);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        navigate("/ops", true);
+      }
+    }
+  }, [caseId]);
 
   const loadDetail = useCallback(async () => {
     const reqId = ++activeReqIdRef.current;
@@ -112,6 +127,46 @@ export function OpsCaseDetailView({ caseId }: OpsCaseDetailViewProps) {
       activeReqIdRef.current += 1;
     };
   }, [loadDetail]);
+
+  // Real-time SSE updates scoped to this case (with 4s fallback poll when SSE is disconnected)
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    let sseOpen = false;
+    const es = new EventSource("/api/ops/stream");
+    es.onopen = () => {
+      sseOpen = true;
+      setLiveConnected(true);
+    };
+    es.onerror = () => {
+      sseOpen = false;
+      setLiveConnected(false);
+    };
+    es.onmessage = (ev) => {
+      try {
+        const data = JSON.parse(ev.data) as { type?: string; conversationId?: string };
+        if (
+          data.type &&
+          data.type !== "heartbeat" &&
+          data.type !== "connected" &&
+          (!data.conversationId || data.conversationId === caseId)
+        ) {
+          void refreshDetailSilent();
+        }
+      } catch {
+        // ignore malformed frames
+      }
+    };
+    const fallback = window.setInterval(() => {
+      if (!sseOpen) {
+        void refreshDetailSilent();
+      }
+    }, 4000);
+    return () => {
+      es.close();
+      window.clearInterval(fallback);
+      setLiveConnected(false);
+    };
+  }, [caseId, refreshDetailSilent]);
 
   const handleToggleTakeover = async () => {
     if (!detail || actionBusy) return;
@@ -541,9 +596,20 @@ export function OpsCaseDetailView({ caseId }: OpsCaseDetailViewProps) {
                 <h1 className="font-headline text-headline-md text-on-surface">
                   Conversation thread
                 </h1>
-                <span className="font-label text-label-sm text-on-surface-muted">
-                  Manual pref: {formatLanguageLabel(conversation.manual_language)} · Effective:{" "}
-                  {formatLanguageLabel(conversation.effective_language)}
+                <span className="font-label text-label-sm text-on-surface-muted flex items-center gap-2">
+                  <span
+                    className={`px-1.5 py-0.5 rounded-sm font-mono text-mono-sm border ${
+                      liveConnected
+                        ? "bg-primary-container border-primary text-on-primary-container"
+                        : "bg-surface border-outline text-on-surface-muted"
+                    }`}
+                  >
+                    {liveConnected ? "● Live" : "○ Sync"}
+                  </span>
+                  <span>
+                    Manual pref: {formatLanguageLabel(conversation.manual_language)} · Effective:{" "}
+                    {formatLanguageLabel(conversation.effective_language)}
+                  </span>
                 </span>
               </header>
 

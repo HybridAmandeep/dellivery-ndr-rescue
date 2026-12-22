@@ -186,6 +186,56 @@ export function CustomerChatView({ awbParam }: CustomerChatViewProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
 
+  // Live single-conversation sync so customer receives human replies & takeover/resume updates
+  // without manually refreshing (never touches Ops endpoints or other shipments).
+  useEffect(() => {
+    const convId = conversation?.id;
+    const optedOut = Boolean(
+      conversation?.opted_out || conversation?.shipment?.status === "opted_out"
+    );
+    if (!convId || optedOut) return;
+    const reqId = activeReqIdRef.current;
+    let inFlight = false;
+
+    const syncOnce = async () => {
+      if (inFlight || busy) return;
+      inFlight = true;
+      try {
+        const latest = await fetchConversation(convId);
+        if (reqId !== activeReqIdRef.current) return;
+        setConversation((prev) => {
+          if (!prev || prev.id !== latest.id) return prev;
+          const same =
+            prev.messages.length === latest.messages.length &&
+            prev.messages[prev.messages.length - 1]?.id ===
+              latest.messages[latest.messages.length - 1]?.id &&
+            prev.bot_paused === latest.bot_paused &&
+            prev.opted_out === latest.opted_out &&
+            prev.state === latest.state &&
+            prev.updated_at === latest.updated_at;
+          return same ? prev : latest;
+        });
+      } catch {
+        // Silent retry on next interval so transient blips never interrupt typing
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void syncOnce();
+    }, 2000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversation?.id, conversation?.opted_out, conversation?.shipment?.status, busy]);
+
+  // Close any automated bot sheet when a human operator pauses the bot
+  useEffect(() => {
+    if (conversation?.bot_paused && sheetMode !== "none") {
+      setSheetMode("none");
+    }
+  }, [conversation?.bot_paused, sheetMode]);
+
   // Scroll to bottom when new messages arrive
   useEffect(() => {
     const count = conversation?.messages.length || 0;
@@ -485,7 +535,9 @@ export function CustomerChatView({ awbParam }: CustomerChatViewProps) {
     "payment_mode",
     "rto",
   ];
-  const composerDisabled = !conversation || isOptedOut || isBotPaused || busy;
+  // Keep composer open during human takeover (bot_paused only pauses automated AI/reminders/TMS writes).
+  // Block typing only when no case is loaded, opted out (STOP), closed politely, or submitting.
+  const composerDisabled = !conversation || isOptedOut || isClosedPolite || busy;
 
   const selectedDateObj = conversation?.available_dates.find((d) => d.date === selectedDate);
   const formattedAddress = shipment
@@ -1410,9 +1462,11 @@ export function CustomerChatView({ awbParam }: CustomerChatViewProps) {
               placeholder={
                 isOptedOut
                   ? ui.composerDisabledOptOut
-                  : isBotPaused
-                    ? ui.composerDisabledPaused
-                    : ui.composerPlaceholder
+                  : isClosedPolite
+                    ? ui.bannerClosedTitle
+                    : isBotPaused
+                      ? ui.composerDisabledPaused
+                      : ui.composerPlaceholder
               }
               className="flex-1 min-h-[44px] px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-body text-body-md placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-surface-muted disabled:cursor-not-allowed"
             />

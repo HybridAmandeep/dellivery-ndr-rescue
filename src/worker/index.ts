@@ -375,6 +375,13 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
       structured: parsed.data.structured,
       tms,
     });
+    publishOpsEvent({
+      type: "message",
+      tenantId: conv.tenant_id,
+      conversationId: id,
+      awb: conv.awb,
+      summary: `Customer message on ${conv.awb}`,
+    });
     return c.json({ conversation, reply_messages: replyMessages });
   });
 
@@ -592,6 +599,13 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
     });
 
     const conversation = await buildConversationView(c.env.DB, tenant.tenantId, id);
+    publishOpsEvent({
+      type: "takeover",
+      tenantId: tenant.tenantId,
+      conversationId: id,
+      awb: conv.awb,
+      summary: parsed.data.paused ? "Bot paused — human takeover" : "Bot resumed",
+    });
     return c.json({ conversation });
   });
 
@@ -644,6 +658,13 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
     });
 
     const conversation = await buildConversationView(c.env.DB, tenant.tenantId, id);
+    publishOpsEvent({
+      type: "message",
+      tenantId: tenant.tenantId,
+      conversationId: id,
+      awb: conv.awb,
+      summary: `Ops reply on ${conv.awb}`,
+    });
     return c.json({ conversation });
   });
 
@@ -717,6 +738,13 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
       listTimelineEvents(c.env.DB, tenant.tenantId, conv.shipment_id),
       listTmsWrites(c.env.DB, tenant.tenantId, conv.shipment_id),
     ]);
+    publishOpsEvent({
+      type: "tms_write",
+      tenantId: tenant.tenantId,
+      conversationId: id,
+      awb: conv.awb,
+      summary: `Ops correction (${action_type})`,
+    });
     return c.json({ ok: result.ok, status: result.status, error: result.error, conversation, timeline, writes });
   });
 
