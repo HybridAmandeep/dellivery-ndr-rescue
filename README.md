@@ -18,14 +18,15 @@ The platform uses deterministic conversation handling with optional Gemini fallb
 - Optional n8n workflows and messaging adapters.
 
 
-## Reviewer Access (Sandbox Demo)
-
-Operations console: `/ops`
-
-- Username: `ops`
-- Password: `dellivery-ops-dev-change-me`
-
-These public demo credentials are intended only for the isolated evaluation sandbox. No real customer data or production credentials should be used.
+> [!IMPORTANT]
+> **Reviewer Access — Sandbox Demo**
+>
+> **Ops Console:** `/ops`
+>
+> **Username:** `ops`  
+> **Password:** `dellivery-ops-dev-change-me`
+>
+> These credentials are for the isolated evaluation sandbox only.
 
 ## Architecture
 
