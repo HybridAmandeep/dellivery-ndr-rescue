@@ -1,42 +1,98 @@
 # Dellivery NDR Rescue
 
-Multilingual AI-powered Non-Delivery Report (NDR) rescue platform with idempotent TMS integration, expiring customer action links, simulated payment verification, real-time SSE Ops Console, n8n workflows, and Docker/Cloudflare deployment configs.
+A multilingual delivery recovery platform that helps resolve failed delivery attempts through conversational support and reliable updates to a transport management system (TMS).
 
-## Documentation Index
-- **[SETUP.md](./SETUP.md)** — Beginner-friendly setup & deployment runbook (Sections A–N)
-- [docs/discovery.md](./docs/discovery.md) — Discovery brief (≤ 2 pages)
-- [docs/walkthrough.md](./docs/walkthrough.md) — 20-minute FDE walkthrough script
-- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Architecture, sequence & state diagrams, DB ER schema, hybrid AI, security & known limitations
-- [docs/API_AND_N8N.md](./docs/API_AND_N8N.md) — Verified TMS API, app endpoints, exact eval contracts & 6 n8n workflows
-- [docs/TESTING_AND_EVALS.md](./docs/TESTING_AND_EVALS.md) — Test suites & measured 300-conversation eval results
+## Overview
 
-> **Important:** The static HTML files under [screens/](./screens) are exported Stitch design references (containing hardcoded mock AWBs `DLV-7310-IN` / `DLV-8492-IN`). **Always run the real React app** via `npm start` (`http://127.0.0.1:8787/` and `/ops`).
+Failed first-attempt deliveries create repeat work for operations teams and increase return-to-origin (RTO) costs. Dellivery NDR Rescue automates customer outreach, gathers confirmed recovery preferences, and provides an operations console for monitoring and human intervention.
 
-## Quick Start
+The platform uses deterministic conversation handling with optional Gemini fallback for ambiguous requests. TMS changes require explicit customer confirmation and are recorded in an auditable shipment timeline.
+
+## Features
+
+- Customer-facing chat in English, Hindi, Hinglish and Tamil, with automatic language detection and manual language selection.
+- Delivery rescheduling, address correction with PIN serviceability validation, prepaid payment simulation, and confirmed RTO outcomes.
+- Reliable TMS integration with pagination, rate limiting, retries, persistent idempotency keys and lost-response reconciliation.
+- Operations dashboard with live queue updates, filters, shipment history, metrics, human takeover and brand-level settings.
+- Expiring, single-use customer action links; PII masking, opt-out handling and prompt-injection safeguards.
+- Optional n8n workflows and messaging adapters.
+
+## Architecture
+
+```text
+TMS NDR events → Agent orchestrator → Customer chat
+                       ↓
+               Confirmed action
+                       ↓
+              Idempotent TMS update
+                       ↓
+                Operations console
+```
+
+**Stack:** React, Vite, Tailwind CSS, TypeScript, Hono, SQLite, Cloudflare D1 and Workers. Optional integrations: Gemini, n8n, Telegram and Twilio.
+
+## Getting Started
+
+Requirements: Node.js 24 and npm.
+
 ```powershell
 npm install
-Copy-Item .env.example .dev.vars   # fill in TMS_API_KEY, OPS_PASSWORD, SESSION_SECRET
-npm start                          # builds dist/ and serves http://127.0.0.1:8787
+if (-not (Test-Path .dev.vars)) { Copy-Item .env.example .dev.vars }
+npm start
 ```
-See [SETUP.md](./SETUP.md) for the full fresh-machine guide.
 
-## What Is Implemented
-- **Idempotent TMS client & outbox** (`30 req/min`, `Retry-After` on 429, bounded `5xx` backoff + jitter, `tms_writes` persisted **before** send, lost-response reconciliation via `GET /v1/shipments/{awb}`).
-- **Multilingual customer web chat** (English, Hinglish Roman, Hindi Devanagari, Tamil script; auto-detect without flipping on ambiguous tokens; persistent manual override; IST today..+3 excluding Sundays; morning/afternoon/evening slots; explicit confirmation before every write).
-- **Secure expiring action links:** `/address/:token` (full address form + live PIN check + 24h single-use) and `/pay/:token` (clearly labeled **sandbox simulation** — opening never marks prepaid).
-- **Safety & compliance:** PII scrubbing before LLM & logs, prompt-injection guard, `STOP` opt-out (1 confirmation, cancels reminders, calls TMS opt-out), polite abuse close without RTO, no-order non-argumentative flow, never promises refunds/discounts/free delivery.
-- **Protected Ops Console:** login cookie, real-time SSE (`● Live SSE`), KPIs (`scheduled != delivered`), estimated ₹150–₹200 RTO savings (explicitly labeled estimated), filterable queue, exact shipment selection (`activeReqIdRef`), takeover/pause/resume bot, Ops reply, audit-logged Correct Action, TMS Reconcile, Brand Settings, Audit Logs.
-- **Mandatory eval hooks:** `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages`, gated by `EVAL_ENABLED=true` or `ENABLE_EVAL_ENDPOINTS=true`, never echoes `tms_api_key`.
-- **Automation & adapters:** `POST /api/webhooks/ndr`, 6 importable JSONs in `n8n/`, optional config-gated Telegram & Twilio WhatsApp adapters, `Dockerfile`, `docker-compose.yml`.
+Configure the TMS sandbox credentials, operations credentials and session secret in `.dev.vars` before starting. Never commit real credentials. See [SETUP.md](./SETUP.md) for the complete setup and deployment instructions.
 
-## Verified Results
-- `npm run typecheck`: **PASS** (0 errors)
-- `npm run build`: **PASS**
-- `npm run deploy:dry-run`: **PASS** (Cloudflare Worker bundle clean)
-- `npm test`: **37/37 passed** across 5 test files (TMS/outbox/lost-response, agent/safety/eval contracts, shipment-selection regressions, expiring links/payment simulation/reconciliation/webhook/prompt-injection, rescheduling unavailability/slot guards)
-- `npm run eval:harness` (`deterministic_only`, unassisted): **100.0% (300/300)** across EN/Hinglish/HI/TA, `183` rescued, `₹0` AI cost
-- **Live TMS sandbox E2E:** Verified `reattempt`, `address` (Tamil), `payment-mode` (Hindi → `PREPAID_PENDING`), `rto` (`RTO_CONFIRMED`), `opt-out`, live PIN check (`560038`/`999999`), exact eval routes, Ops auth, takeover pause/resume
-- **Headless Chrome CDP check:** Verified all 4 Ops Queue rows, `Open customer chat` from 2 Ops cases, customer drawer switching, refresh, Back, unknown IDs (no fallback), stale-response race guard, and rescheduling unavailability/missing-slot confirmation guards
+- Customer chat: http://127.0.0.1:8787/
+- Operations console: http://127.0.0.1:8787/ops
+- Health check: http://127.0.0.1:8787/api/health
 
-## Status
-- Remote Cloudflare deployment (`wrangler deploy`), Docker execution, live Gemini/Telegram/Twilio calls, and public GitHub push are **not yet run** (see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#5-known-limitations)). Outbound voice bonus is **incomplete**.
+The `screens/` directory contains static design references. The running application is the React frontend served by the project server.
+
+## Evaluation API
+
+Enable evaluation routes with `EVAL_ENABLED=true` or `ENABLE_EVAL_ENDPOINTS=true`.
+
+- `POST /api/eval/conversations`
+- `POST /api/eval/conversations/{id}/messages`
+
+See [API documentation](./docs/API_AND_N8N.md) for request and response contracts.
+
+## Testing
+
+```powershell
+npm run typecheck
+npm run build
+npm test
+npm run eval:harness
+npm run deploy:dry-run
+```
+
+Latest reported results from local verification:
+
+| Check | Result |
+|---|---|
+| TypeScript and production build | Passed |
+| Automated tests | 37/37 passed |
+| Sample conversation evaluation, deterministic mode | 300/300 correct outcomes |
+| Sample conversations classified as rescued | 183 |
+| Cloudflare deployment dry-run | Passed |
+
+Sandbox end-to-end tests covered rescheduling, address correction, payment-mode changes, RTO, opt-out, PIN validation and human takeover. Browser tests covered shipment selection and explicit delivery confirmation. These are sandbox results, not real delivery outcomes.
+
+## Documentation
+
+- [Setup and deployment](./SETUP.md)
+- [Discovery and scope](./docs/discovery.md)
+- [Architecture and limitations](./docs/ARCHITECTURE.md)
+- [API and automation workflows](./docs/API_AND_N8N.md)
+- [Testing and evaluation](./docs/TESTING_AND_EVALS.md)
+- [Walkthrough](./docs/walkthrough.md)
+
+## Current Status
+
+Local application and TMS sandbox workflows are implemented. Production deployment and live external AI/messaging integrations require further verification. Payment processing is a sandbox simulation, and outbound voice calling is not implemented. RTO savings are estimates; a scheduled re-attempt does not indicate that a parcel was delivered.
+
+## Author
+
+Amandeep Kumar · [GitHub](https://github.com/HybridAmandeep)
