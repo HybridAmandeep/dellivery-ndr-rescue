@@ -221,16 +221,3 @@ export async function updatePaymentRecordStatus(
     .bind(status, externalRef ?? null, verifiedAt, now, tenantId, shipmentId)
     .run();
 }
-
-export async function getLatestPaymentRecord(
-  db: D1Database,
-  tenantId: string,
-  shipmentId: string
-): Promise<PaymentRecordRow | null> {
-  return db
-    .prepare(
-      `SELECT * FROM payment_records WHERE tenant_id = ? AND shipment_id = ? ORDER BY created_at DESC LIMIT 1`
-    )
-    .bind(tenantId, shipmentId)
-    .first<PaymentRecordRow>();
-}

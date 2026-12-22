@@ -101,7 +101,7 @@ export function getActionEndpoint(awb: string, actionType: TmsActionType): strin
   }
 }
 
-export function parseRetryAfterMs(headerValue: string | null, nowMs: number): number | null {
+function parseRetryAfterMs(headerValue: string | null, nowMs: number): number | null {
   if (!headerValue) return null;
   const trimmed = headerValue.trim();
   if (!trimmed) return null;

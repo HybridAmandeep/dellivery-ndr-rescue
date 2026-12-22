@@ -181,7 +181,7 @@ function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
-export function normalizeLanguageOrNull(lang: string | null | undefined): SupportedLanguage | null {
+function normalizeLanguageOrNull(lang: string | null | undefined): SupportedLanguage | null {
   if (!lang) return null;
   const lower = lang.trim().toLowerCase();
   if (lower === "english") return "en";
@@ -238,7 +238,7 @@ export function toChatMessageView(row: MessageRow): ChatMessageView {
   };
 }
 
-export function toTmsWriteView(row: TmsWriteRow): TmsWriteView {
+function toTmsWriteView(row: TmsWriteRow): TmsWriteView {
   return {
     id: row.id,
     action_type: row.action_type,
@@ -255,7 +255,7 @@ export function toTmsWriteView(row: TmsWriteRow): TmsWriteView {
   };
 }
 
-export function toTimelineEventView(row: TimelineEventRow): TimelineEventView {
+function toTimelineEventView(row: TimelineEventRow): TimelineEventView {
   return {
     id: row.id,
     event_type: row.event_type,
@@ -334,20 +334,10 @@ export async function upsertTenant(
   return row;
 }
 
-export async function getTenant(db: D1Database, tenantId: string): Promise<TenantRow | null> {
+async function getTenant(db: D1Database, tenantId: string): Promise<TenantRow | null> {
   return db
     .prepare(`SELECT * FROM tenants WHERE tenant_id = ? LIMIT 1`)
     .bind(tenantId)
-    .first<TenantRow>();
-}
-
-export async function getTenantByApiKeyHash(
-  db: D1Database,
-  apiKeyHash: string,
-): Promise<TenantRow | null> {
-  return db
-    .prepare(`SELECT * FROM tenants WHERE tms_api_key_hash = ? LIMIT 1`)
-    .bind(apiKeyHash)
     .first<TenantRow>();
 }
 
@@ -844,7 +834,7 @@ export async function appendTimelineEvent(
   };
 }
 
-export async function listTimelineEventRows(
+async function listTimelineEventRows(
   db: D1Database,
   tenantId: string,
   shipmentId: string,
@@ -869,7 +859,7 @@ export async function listTimelineEvents(
 
 // --- TMS Writes ---
 
-export async function listTmsWriteRows(
+async function listTmsWriteRows(
   db: D1Database,
   tenantId: string,
   shipmentId: string,

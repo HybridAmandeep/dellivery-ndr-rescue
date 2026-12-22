@@ -280,7 +280,14 @@ function matchesAddressIntent(text: string): boolean {
 }
 
 function matchesDateUnavailabilityOrQuestion(text: string): boolean {
-  const lower = text.toLowerCase();
+  // Ignore past-tense explanations for the *previous* failed attempt (e.g., "I was travelling. Deliver tomorrow morning",
+  // "Main ghar pe nahi tha, kal dopahar theek hai") so they don't suppress an explicit future reschedule request.
+  const cleaned = text
+    .replace(/\b(?:i|we)\s+(?:was|were)\s+(?:travell?ing|out\s+of\s+(?:town|station)|away|busy|not\s+(?:at\s+)?home)\b/gi, "")
+    .replace(/\b(?:ghar\s+p[ea]\s+(?:nahi|nhi|nahin)|bahar|available\s+(?:nahi|nhi))\s+th[aei]\b/gi, "")
+    .replace(/(?:घर\s*पर\s*नहीं|बाहर|उपलब्ध\s*नहीं)\s*थ[ाीे]/gu, "");
+  const lower = cleaned.toLowerCase();
+
   // English: negation, unavailability, travelling/away, uncertainty, or asking for options
   const enMatch =
     /\b(?:won'?t\s+be\s+(?:home|available|there|around|free|at\s+home)|will\s+not\s+be\s+(?:home|available|there|around|free)|not\s+(?:be\s+)?(?:home|at\s+home|available|around|free|in\s+town)|unavailable|out\s+of\s+(?:town|station)|travell?ing|travel\b|going\s+(?:out|away)|away\s+(?:today|tomorrow|on)|busy\s+(?:today|tomorrow|on)|cannot\s+(?:receive|accept|be\s+home|make\s+it)|can'?t\s+(?:receive|accept|be\s+home|make\s+it)|don'?t\s+(?:deliver|come|send)\s+(?:today|tomorrow|on)|do\s+not\s+(?:deliver|come|send)\s+(?:today|tomorrow|on)|not\s+(?:today|tomorrow|day\s+after)|might\s+be|maybe\b|perhaps\b|not\s+sure|unsure|what\s+are\s+(?:my|the)\s+options|what\s+options|which\s+options|available\s+(?:options|dates|slots)|tell\s+me\s+(?:my|the)\s+options|other\s+options|alternative\s+(?:day|date|slot))\b/i.test(
@@ -296,13 +303,13 @@ function matchesDateUnavailabilityOrQuestion(text: string): boolean {
   // Hindi (Devanagari)
   const hiMatch =
     /(?:नहीं\s*रहूँ?ग[ाीे]|नहीं\s*रहूंगा|नहीं\s*रहूंगी|घर\s*पर\s*नहीं|उपलब्ध\s*नहीं|बाहर\s*(?:जा|रहूँ?ग|हूँ|हूं)|यात्रा\s*(?:पर|में)|व्यस्त|संभव\s*नहीं|कल\s*नहीं|आज\s*नहीं|परसों\s*नहीं|मत\s*आओ|मत\s*आइए|मत\s*भेजिए|शायद|पक्का\s*नहीं|तय\s*नहीं|विकल्प\s*क्या|क्या\s*विकल्प|कौन\s*सी\s*तारीख|कौन\s*सा\s*स्लॉट|दूसरा\s*दिन)/u.test(
-      text
+      cleaned
     );
 
   // Tamil (Tamil script)
   const taMatch =
     /(?:இருக்க\s*மாட்டேன்|வீட்டில்\s*இல்லை|கிடைக்க\s*மாட்டேன்|வெளியூர்|பயணம்|வேலை\s*பளு|இயலாது|வர\s*வேண்டாம்|நாளை\s*இல்லை|இன்று\s*இல்லை|ஒருவேளை|உறுதியாக\s*இல்லை|விருப்பங்கள்?\s*என்ன|என்ன\s*விருப்ப|எந்த\s*தேதி|எந்த\s*நேரம்|வேறு\s*நாள்)/u.test(
-      text
+      cleaned
     );
 
   return enMatch || hinglishMatch || hiMatch || taMatch;

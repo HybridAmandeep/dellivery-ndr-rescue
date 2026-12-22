@@ -3,20 +3,12 @@
 Multilingual AI-powered Non-Delivery Report (NDR) rescue platform with idempotent TMS integration, expiring customer action links, simulated payment verification, real-time SSE Ops Console, n8n workflows, and Docker/Cloudflare deployment configs.
 
 ## Documentation Index
-- **[SETUP.md](./SETUP.md)** — Beginner-friendly step-by-step setup & deployment runbook (Sections A–N)
+- **[SETUP.md](./SETUP.md)** — Beginner-friendly setup & deployment runbook (Sections A–N)
 - [docs/discovery.md](./docs/discovery.md) — Discovery brief (≤ 2 pages)
-- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Architecture & stack rationale
-- [docs/SYSTEM_FLOW.md](./docs/SYSTEM_FLOW.md) — End-to-end sequence & state machine diagrams
-- [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) — Schema ER diagram (`0001_init.sql` + `0002_spec_extensions.sql`)
-- [docs/API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md) — Verified TMS endpoints & application API
-- [docs/N8N_WORKFLOWS.md](./docs/N8N_WORKFLOWS.md) — 6 importable workflows under [n8n/](./n8n)
-- [docs/AI_AGENT.md](./docs/AI_AGENT.md) — Hybrid LLM + deterministic guardrails
-- [docs/SECURITY.md](./docs/SECURITY.md) — Auth, PII masking, expiring tokens, prompt-injection defense
-- [docs/TESTING.md](./docs/TESTING.md) — Test suites & eval commands
-- [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) — Cloudflare Workers & Docker Compose deployment
-- [docs/EVALUATION_REPORT.md](./docs/EVALUATION_REPORT.md) — Measured 300-conversation eval results
-- [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md) — Honest gaps & untested external dependencies
 - [docs/walkthrough.md](./docs/walkthrough.md) — 20-minute FDE walkthrough script
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Architecture, sequence & state diagrams, DB ER schema, hybrid AI, security & known limitations
+- [docs/API_AND_N8N.md](./docs/API_AND_N8N.md) — Verified TMS API, app endpoints, exact eval contracts & 6 n8n workflows
+- [docs/TESTING_AND_EVALS.md](./docs/TESTING_AND_EVALS.md) — Test suites & measured 300-conversation eval results
 
 > **Important:** The static HTML files under [screens/](./screens) are exported Stitch design references (containing hardcoded mock AWBs `DLV-7310-IN` / `DLV-8492-IN`). **Always run the real React app** via `npm start` (`http://127.0.0.1:8787/` and `/ops`).
 
@@ -41,10 +33,10 @@ See [SETUP.md](./SETUP.md) for the full fresh-machine guide.
 - `npm run typecheck`: **PASS** (0 errors)
 - `npm run build`: **PASS**
 - `npm run deploy:dry-run`: **PASS** (Cloudflare Worker bundle clean)
-- `npm test`: **32/32 passed** across 4 test files (TMS/outbox/lost-response, agent/safety/eval contracts, shipment-selection regressions, expiring links/payment simulation/reconciliation/webhook/prompt-injection)
+- `npm test`: **37/37 passed** across 5 test files (TMS/outbox/lost-response, agent/safety/eval contracts, shipment-selection regressions, expiring links/payment simulation/reconciliation/webhook/prompt-injection, rescheduling unavailability/slot guards)
 - `npm run eval:harness` (`deterministic_only`, unassisted): **100.0% (300/300)** across EN/Hinglish/HI/TA, `183` rescued, `₹0` AI cost
 - **Live TMS sandbox E2E:** Verified `reattempt`, `address` (Tamil), `payment-mode` (Hindi → `PREPAID_PENDING`), `rto` (`RTO_CONFIRMED`), `opt-out`, live PIN check (`560038`/`999999`), exact eval routes, Ops auth, takeover pause/resume
-- **Headless Chrome CDP check:** Verified all 4 Ops Queue rows, `Open customer chat` from 2 Ops cases, customer drawer switching, refresh, Back, unknown IDs (no fallback), and stale-response race guard
+- **Headless Chrome CDP check:** Verified all 4 Ops Queue rows, `Open customer chat` from 2 Ops cases, customer drawer switching, refresh, Back, unknown IDs (no fallback), stale-response race guard, and rescheduling unavailability/missing-slot confirmation guards
 
 ## Status
-- Remote Cloudflare deployment (`wrangler deploy`), Docker execution, live Gemini/Telegram/Twilio calls, and public GitHub push are **not yet run** (see [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md)). Outbound voice bonus is **incomplete**.
+- Remote Cloudflare deployment (`wrangler deploy`), Docker execution, live Gemini/Telegram/Twilio calls, and public GitHub push are **not yet run** (see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md#5-known-limitations)). Outbound voice bonus is **incomplete**.

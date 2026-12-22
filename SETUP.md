@@ -222,7 +222,7 @@ Run the 300-conversation eval harness (dataset stored **outside** the repo):
 $env:SAMPLE_CONVERSATIONS_PATH = "<path-to>\sample_conversations.jsonl"
 npm run eval:harness
 ```
-See [docs/EVALUATION_REPORT.md](./docs/EVALUATION_REPORT.md) for measured results (`300/300` deterministic-only).
+See [docs/TESTING_AND_EVALS.md](./docs/TESTING_AND_EVALS.md) for measured results (`300/300` deterministic-only).
 
 Call the mandatory evaluation endpoints (requires `EVAL_ENABLED=true` or `ENABLE_EVAL_ENDPOINTS=true`):
 ```powershell
@@ -241,10 +241,9 @@ curl -X POST http://127.0.0.1:8787/api/eval/conversations/<conversation_id>/mess
 
 ## M. Deployment
 
-See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) for full details:
-- **Cloudflare Workers + D1 (`wrangler.jsonc`):** `npm run deploy:dry-run` verified; remote `wrangler deploy` **pending user approval**.
-- **Docker Compose (`Dockerfile`, `docker-compose.yml`):** ready to run via `docker compose up --build -d`; requires Docker installed (**not run on this machine**).
-- HTTPS is automatic on Cloudflare Workers; use a reverse proxy/tunnel for TLS on self-hosted Docker before registering public webhooks.
+- **Cloudflare Workers + D1 (`wrangler.jsonc`):** Run `npx wrangler login`, `npx wrangler d1 create dellivery-ndr-rescue-db` (put returned `database_id` in `wrangler.jsonc`), `npm run db:migrate:remote`, `npx wrangler secret put TMS_API_KEY` / `OPS_PASSWORD` / `SESSION_SECRET`, then `npm run build && npx wrangler deploy`. Rollback: `npx wrangler rollback`. `npm run deploy:dry-run` verified; remote deploy **pending user approval**.
+- **Docker Compose (`Dockerfile`, `docker-compose.yml`):** Ready to run via `docker compose up --build -d` (app on `:8787`, optional n8n on `:5678`). Requires Docker installed (**not run on this machine**).
+- HTTPS is automatic on Cloudflare Workers; terminate TLS via reverse proxy/tunnel for self-hosted Docker before registering public webhooks.
 
 ---
 

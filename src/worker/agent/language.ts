@@ -662,7 +662,7 @@ export function detectLanguageFromText(
 
 // --- Localized Copy Dictionary (EN / Hinglish / HI / TA) ---
 
-export function getReasonSummary(
+function getReasonSummary(
   reasonCode: NdrReasonCode,
   lang: SupportedLanguage
 ): string {
@@ -703,7 +703,7 @@ export function getReasonSummary(
   return table[lang][reasonCode] ?? table[lang].default;
 }
 
-export function formatActionName(
+function formatActionName(
   actionType: TmsActionType,
   lang: SupportedLanguage
 ): string {
@@ -1153,7 +1153,7 @@ export function formatOptOutConfirmation(
   return map[lang];
 }
 
-export function formatReminderMessage(
+function formatReminderMessage(
   lang: SupportedLanguage,
   shipment: SafeShipmentView
 ): string {

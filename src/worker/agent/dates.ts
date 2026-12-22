@@ -19,7 +19,7 @@ function toEpochMs(input?: Date | number | string): number {
 /**
  * Returns a Date whose UTC getters correspond to wall-clock IST (UTC+05:30).
  */
-export function getIstNow(now?: Date | number | string): Date {
+function getIstNow(now?: Date | number | string): Date {
   return new Date(toEpochMs(now) + IST_OFFSET_MS);
 }
 
@@ -37,13 +37,6 @@ export function toIstDateString(now?: Date | number | string): string {
 /**
  * Formats a timestamp as HH:MM (24h) in IST.
  */
-export function toIstTimeString(now?: Date | number | string): string {
-  const ist = getIstNow(now);
-  const h = String(ist.getUTCHours()).padStart(2, "0");
-  const m = String(ist.getUTCMinutes()).padStart(2, "0");
-  return `${h}:${m}`;
-}
-
 /**
  * Formats a timestamp as ISO-8601 with +05:30 offset.
  */
@@ -89,7 +82,7 @@ export function isSundayIst(dateStr: string): boolean {
   return new Date(ms).getUTCDay() === 0;
 }
 
-export function addDaysToDateStr(dateStr: string, days: number): string {
+function addDaysToDateStr(dateStr: string, days: number): string {
   const ms = dateStrToUtcDayMs(dateStr);
   if (ms === null) {
     throw new Error(`Invalid date string: ${dateStr}`);
@@ -97,7 +90,7 @@ export function addDaysToDateStr(dateStr: string, days: number): string {
   return utcDayMsToDateStr(ms + days * DAY_MS);
 }
 
-export function diffDaysFromIstToday(
+function diffDaysFromIstToday(
   dateStr: string,
   now?: Date | number | string
 ): number | null {
@@ -131,7 +124,7 @@ const RELATIVE_LABELS: Record<
   ta: { today: "இன்று", tomorrow: "நாளை", dayAfter: "நாளை மறுநாள்" },
 };
 
-export function getWeekdayShort(
+function getWeekdayShort(
   dateStr: string,
   lang: SupportedLanguage = "en"
 ): string {
@@ -141,7 +134,7 @@ export function getWeekdayShort(
   return WEEKDAYS[lang][dow] ?? WEEKDAYS.en[dow];
 }
 
-export function formatShortDate(
+function formatShortDate(
   dateStr: string,
   lang: SupportedLanguage = "en"
 ): string {
