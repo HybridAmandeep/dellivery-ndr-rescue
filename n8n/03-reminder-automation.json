@@ -1,0 +1,39 @@
+{
+  "name": "03 - Reminder Automation (Single Reminder + Escalate)",
+  "nodes": [
+    {
+      "id": "schedule-trigger",
+      "name": "Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 5 }]
+        }
+      }
+    },
+    {
+      "id": "poll-and-sweep",
+      "name": "Trigger Backend Poll & Reminder Sweep",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL || 'http://127.0.0.1:8787'}}/api/ops/poll-now",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{'Bearer ' + ($env.OPS_PASSWORD || '')}}" }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 Minutes": { "main": [[{ "node": "Trigger Backend Poll & Reminder Sweep", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

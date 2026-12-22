@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ops Case Detail — Dellivery NDR Rescue</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="73db7b9f80d42c60===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-paper': '#F5F1E8',
+        'surface': '#FFFFFF',
+        'on-surface': '#242521',
+        'on-surface-muted': '#484740',
+        'surface-muted': '#E6E2D9',
+        'surface-tint': '#EDF2EA',
+        'primary': '#344B39',
+        'primary-hover': '#1F3525',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CEE9D1',
+        'on-primary-container': '#092011',
+        'brick': '#9D3A2B',
+        'on-brick': '#FFFFFF',
+        'surface-brick': '#FFEDEA',
+        'on-surface-brick': '#690005',
+        'outline': '#CAC6BE',
+        'outline-strong': '#797770',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Archivo"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'confirmation-lift': '180ms',
+        'panel-reveal': '180ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'confirmation-lift': '0ms',
+        'panel-reveal': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'confirmation-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-reveal': 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Lato:wght@400;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-warm-paper text-on-surface min-h-screen font-body">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Ops Shell Header -->
+    <header class="bg-surface border-b border-outline px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../ops-queue/OpsQueue.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg">Back to Ops Queue</span>
+        </a>
+        <div class="flex items-center gap-gutter-sm border-l border-outline pl-gutter-md">
+          <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">package_2</span>
+          <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">DLV-7310-IN</span>
+          <span class="font-body text-body-sm text-on-surface-muted hidden sm:inline" data-design-text-token="body-sm">· Deccan Looms · COD ₹1,240</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <div id="takeover-banner" hidden class="px-gutter-sm py-gutter-xs bg-primary-container text-on-primary-container border border-primary rounded-sm inline-flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">support_agent</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Bot paused · Human handling</span>
+        </div>
+        <button id="takeover-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-[40px] bg-primary hover:bg-primary-hover text-on-primary rounded font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
+          <span id="takeover-btn-text" data-design-text-token="label-lg">Take over</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Masked Contact & Shipment Strip -->
+      <section class="bg-surface border border-outline rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-lg">
+          <div>
+            <span class="font-label text-label-sm text-on-surface-muted block" data-design-text-token="label-sm">Customer (masked)</span>
+            <span class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">Meera S. · +91 ••••• 48210</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-on-surface-muted block" data-design-text-token="label-sm">Failure reason</span>
+            <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">COD not ready</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-on-surface-muted block" data-design-text-token="label-sm">TMS status</span>
+            <span id="tms-status-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface-brick text-on-surface-brick border border-brick rounded-sm font-label text-label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
+              <span>TMS update failed</span>
+            </span>
+          </div>
+        </div>
+
+        <button id="retry-tms-btn" type="button" class="px-gutter-md py-gutter-xs min-h-10 bg-brick hover:bg-on-surface-brick text-on-brick rounded font-label text-label-sm">
+          <span data-design-text-token="label-sm">Retry TMS update</span>
+        </button>
+      </section>
+
+      <!-- Two-Column Detail: Thread (left) + Chronological Event Timeline (right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+        <!-- Conversation Thread -->
+        <section class="lg:col-span-7 bg-surface border border-outline rounded-md flex flex-col overflow-hidden">
+          <header class="px-gutter-md py-gutter-sm bg-surface-muted border-b border-outline flex items-center justify-between">
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Conversation thread</h1>
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Language: English</span>
+          </header>
+
+          <div id="ops-thread" class="p-gutter-md bg-warm-paper flex flex-col gap-gutter-md min-h-[360px]">
+            <!-- Rendered by JS -->
+          </div>
+
+          <footer class="p-gutter-md bg-surface border-t border-outline">
+            <form id="ops-reply-form" class="flex items-center gap-gutter-sm">
+              <label for="ops-reply-input" class="sr-only">Send operator message</label>
+              <input id="ops-reply-input" type="text" disabled placeholder="Click &#39;Take over&#39; above to pause bot and reply" class="flex-1 min-h-10 px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-body text-body-md disabled:bg-surface-muted disabled:cursor-not-allowed focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none">
+              <button id="ops-reply-send" type="submit" disabled class="px-gutter-md min-h-10 bg-primary text-on-primary rounded font-label text-label-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                <span data-design-text-token="label-lg">Send</span>
+              </button>
+            </form>
+          </footer>
+        </section>
+
+        <!-- Chronological Event Timeline -->
+        <section class="lg:col-span-5 bg-surface border border-outline rounded-md overflow-hidden">
+          <header class="px-gutter-md py-gutter-sm bg-surface-muted border-b border-outline">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Event timeline</h2>
+          </header>
+          <ol id="event-timeline" class="p-gutter-md divide-y divide-outline">
+            <!-- Rendered by JS -->
+          </ol>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const MOCK_DATA = {
+      messages: [
+        { sender: "bot", text: "Hi Meera, delivery for Deccan Looms (DLV-7310-IN, COD ₹1,240) paused because cash wasn’t ready. Switch to prepaid?", time: "10:15 AM" },
+        { sender: "customer", text: "Yes, switch to prepaid", time: "10:22 AM" },
+        { sender: "bot", text: "Payment link sent: https://pay.dellivery-rescue.example/DLV-7310-IN", time: "10:24 AM" }
+      ],
+      events: [
+        { title: "NDR received", detail: "Carrier code: COD_NOT_READY · Hub BLR-04", time: "10:15 AM", tone: "neutral" },
+        { title: "Customer replied", detail: "Confirmed switch to prepaid", time: "10:22 AM", tone: "neutral" },
+        { title: "Decision confirmed", detail: "Prepaid payment link generated", time: "10:24 AM", tone: "olive" },
+        { title: "TMS update pending", detail: "Syncing payment mode with carrier", time: "10:24 AM", tone: "neutral" },
+        { title: "TMS update failed", detail: "Carrier gateway timeout (504)", time: "10:25 AM", tone: "brick" }
+      ]
+    };
+
+    const UI_STATE = {
+      humanTakeover: false,
+      tmsStatus: "failed", // failed | confirmed
+      messages: [...MOCK_DATA.messages],
+      events: [...MOCK_DATA.events]
+    };
+
+    const threadEl = document.getElementById("ops-thread");
+    const timelineEl = document.getElementById("event-timeline");
+    const takeoverBanner = document.getElementById("takeover-banner");
+    const takeoverBtn = document.getElementById("takeover-btn");
+    const takeoverBtnText = document.getElementById("takeover-btn-text");
+    const replyInput = document.getElementById("ops-reply-input");
+    const replySend = document.getElementById("ops-reply-send");
+
+    function render() {
+      takeoverBanner.hidden = !UI_STATE.humanTakeover;
+      takeoverBtnText.textContent = UI_STATE.humanTakeover ? "Human handling" : "Take over";
+      replyInput.disabled = !UI_STATE.humanTakeover;
+      replySend.disabled = !UI_STATE.humanTakeover;
+      replyInput.placeholder = UI_STATE.humanTakeover
+        ? "Write a message as Priya M. (Ops)…"
+        : "Click 'Take over' above to pause bot and reply";
+
+      threadEl.innerHTML = UI_STATE.messages.map(m => {
+        const isCustomer = m.sender === "customer";
+        const isHuman = m.sender === "human";
+        return `
+          <div class="flex flex-col ${isCustomer ? 'items-start' : 'items-end'} gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-muted">${isCustomer ? 'Customer' : isHuman ? 'Human · You' : 'Bot'}</span>
+            <div class="max-w-[85%] px-gutter-md py-gutter-sm rounded-md ${isCustomer ? 'bg-surface border border-outline text-on-surface' : 'bg-primary text-on-primary'}">
+              <p class="font-body text-body-md" data-design-text-token="body-md">${m.text}</p>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums">${m.time}</span>
+          </div>
+        `;
+      }).join("");
+
+      timelineEl.innerHTML = UI_STATE.events.map(ev => {
+        const dotClass = ev.tone === "brick" ? "bg-brick" : ev.tone === "olive" ? "bg-primary" : "bg-outline-strong";
+        return `
+          <li class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-[8px] h-[8px] rounded-full ${dotClass} shrink-0" aria-hidden="true"></span>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">${ev.title}</span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">${ev.detail}</span>
+              </div>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums shrink-0">${ev.time}</span>
+          </li>
+        `;
+      }).join("");
+    }
+
+    takeoverBtn.addEventListener("click", () => {
+      if (UI_STATE.humanTakeover) return;
+      UI_STATE.humanTakeover = true;
+      UI_STATE.events.push({
+        title: "Human takeover",
+        detail: "Bot paused · Operator handling case",
+        time: "10:27 AM",
+        tone: "olive"
+      });
+      render();
+    });
+
+    document.getElementById("retry-tms-btn").addEventListener("click", () => {
+      UI_STATE.tmsStatus = "confirmed";
+      const badge = document.getElementById("tms-status-badge");
+      badge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-primary-container text-on-primary-container border border-primary rounded-sm font-label text-label-sm";
+      badge.innerHTML = `<span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span><span>TMS update confirmed</span>`;
+      UI_STATE.events.push({
+        title: "TMS update confirmed",
+        detail: "Carrier acknowledged prepaid switch",
+        time: "10:28 AM",
+        tone: "olive"
+      });
+      render();
+    });
+
+    document.getElementById("ops-reply-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = replyInput.value.trim();
+      if (!val) return;
+      UI_STATE.messages.push({ sender: "human", text: val, time: "Just now" });
+      replyInput.value = "";
+      render();
+    });
+
+    render();
+  </script>
+
+
+</body></html>

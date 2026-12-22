@@ -1,0 +1,36 @@
+{
+  "name": "04 - Payment Handling (Simulated Verification)",
+  "nodes": [
+    {
+      "id": "pay-webhook",
+      "name": "Payment Verification Callback",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dellivery-payment-verified",
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "verify-payment",
+      "name": "Submit Verified Payment Outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.APP_BASE_URL || 'http://127.0.0.1:8787') + '/api/action-links/' + ($json.body?.token || $json.token) + '/pay'}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({ outcome: $json.body?.outcome || $json.outcome || 'pending' })}}"
+      }
+    }
+  ],
+  "connections": {
+    "Payment Verification Callback": { "main": [[{ "node": "Submit Verified Payment Outcome", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

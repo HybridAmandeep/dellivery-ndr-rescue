@@ -1,0 +1,24 @@
+# Dependencies & build
+node_modules/
+dist/
+.wrangler/
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Pilot datasets & customer records (NEVER commit)
+*.jsonl
+*.zip
+pilot/
+data/
+eval-results/*.raw.json
+eval-results/raw/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

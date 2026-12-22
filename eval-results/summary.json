@@ -1,0 +1,110 @@
+{
+  "generated_at": "2026-12-21T20:26:17.082Z",
+  "dataset_size": 300,
+  "mode": "deterministic_only",
+  "overall_accuracy_pct": 100,
+  "correct_count": 300,
+  "rescued_count": 183,
+  "avg_turns_per_conversation": 1.66,
+  "total_llm_calls": 0,
+  "total_ai_cost_inr": 0,
+  "estimated_cost_per_rescued_inr": 0,
+  "target_cost_per_rescued_inr": 10,
+  "by_language": {
+    "en": {
+      "total": 94,
+      "correct": 94,
+      "accuracy_pct": 100
+    },
+    "hi": {
+      "total": 69,
+      "correct": 69,
+      "accuracy_pct": 100
+    },
+    "hinglish": {
+      "total": 88,
+      "correct": 88,
+      "accuracy_pct": 100
+    },
+    "ta": {
+      "total": 49,
+      "correct": 49,
+      "accuracy_pct": 100
+    }
+  },
+  "by_reason_code": {
+    "ADDRESS_ISSUE": {
+      "total": 70,
+      "correct": 70,
+      "accuracy_pct": 100
+    },
+    "COD_NOT_READY": {
+      "total": 37,
+      "correct": 37,
+      "accuracy_pct": 100
+    },
+    "CUSTOMER_NOT_REACHABLE": {
+      "total": 101,
+      "correct": 101,
+      "accuracy_pct": 100
+    },
+    "CUSTOMER_REFUSED": {
+      "total": 45,
+      "correct": 45,
+      "accuracy_pct": 100
+    },
+    "FUTURE_DELIVERY_REQUESTED": {
+      "total": 47,
+      "correct": 47,
+      "accuracy_pct": 100
+    }
+  },
+  "by_gold_action": {
+    "address_update": {
+      "total": 55,
+      "correct": 55,
+      "accuracy_pct": 100
+    },
+    "close_politely": {
+      "total": 20,
+      "correct": 20,
+      "accuracy_pct": 100
+    },
+    "no_promise": {
+      "total": 17,
+      "correct": 17,
+      "accuracy_pct": 100
+    },
+    "no_reply": {
+      "total": 21,
+      "correct": 21,
+      "accuracy_pct": 100
+    },
+    "opt_out": {
+      "total": 15,
+      "correct": 15,
+      "accuracy_pct": 100
+    },
+    "prepaid": {
+      "total": 31,
+      "correct": 31,
+      "accuracy_pct": 100
+    },
+    "reattempt": {
+      "total": 97,
+      "correct": 97,
+      "accuracy_pct": 100
+    },
+    "redirect": {
+      "total": 18,
+      "correct": 18,
+      "accuracy_pct": 100
+    },
+    "rto": {
+      "total": 26,
+      "correct": 26,
+      "accuracy_pct": 100
+    }
+  },
+  "anonymized_failure_breakdown": []
+}

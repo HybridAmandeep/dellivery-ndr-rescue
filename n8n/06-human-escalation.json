@@ -1,0 +1,42 @@
+{
+  "name": "06 - Human Escalation (Pause AI & Assign Ops)",
+  "nodes": [
+    {
+      "id": "esc-webhook",
+      "name": "Escalation Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dellivery-escalate",
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "pause-bot",
+      "name": "Pause AI Agent & Mark Human Handling",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.APP_BASE_URL || 'http://127.0.0.1:8787') + '/api/ops/cases/' + ($json.body?.conversation_id || $json.conversation_id) + '/takeover'}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{'Bearer ' + ($env.OPS_PASSWORD || '')}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({ paused: true, note: $json.body?.reason || 'Escalated by n8n workflow' })}}"
+      }
+    }
+  ],
+  "connections": {
+    "Escalation Trigger": { "main": [[{ "node": "Pause AI Agent & Mark Human Handling", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

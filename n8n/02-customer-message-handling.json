@@ -1,0 +1,36 @@
+{
+  "name": "02 - Customer Message Handling",
+  "nodes": [
+    {
+      "id": "msg-webhook",
+      "name": "Incoming Customer Message",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dellivery-customer-message",
+        "responseMode": "lastNode"
+      }
+    },
+    {
+      "id": "route-orchestrator",
+      "name": "Send to Backend Orchestrator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.APP_BASE_URL || 'http://127.0.0.1:8787') + '/api/chat/conversations/' + ($json.body?.conversation_id || $json.conversation_id) + '/messages'}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({ text: $json.body?.text || $json.text || '' })}}"
+      }
+    }
+  ],
+  "connections": {
+    "Incoming Customer Message": { "main": [[{ "node": "Send to Backend Orchestrator", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

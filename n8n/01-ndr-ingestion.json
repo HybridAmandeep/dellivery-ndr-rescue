@@ -1,0 +1,57 @@
+{
+  "name": "01 - NDR Ingestion (TMS -> Backend Orchestrator)",
+  "nodes": [
+    {
+      "id": "ndr-webhook",
+      "name": "TMS NDR Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dellivery-ndr-created",
+        "responseMode": "onReceived"
+      }
+    },
+    {
+      "id": "ingest-backend",
+      "name": "Validate & Deduplicate NDR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL || 'http://127.0.0.1:8787'}}/api/webhooks/ndr",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Webhook-Secret", "value": "={{$env.WEBHOOK_SECRET || ''}}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify($json.body || $json)}}"
+      }
+    },
+    {
+      "id": "open-conv",
+      "name": "Open Customer Conversation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL || 'http://127.0.0.1:8787'}}/api/chat/conversations",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({ awb: $json.awb })}}"
+      }
+    }
+  ],
+  "connections": {
+    "TMS NDR Webhook": { "main": [[{ "node": "Validate & Deduplicate NDR", "type": "main", "index": 0 }]] },
+    "Validate & Deduplicate NDR": { "main": [[{ "node": "Open Customer Conversation", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

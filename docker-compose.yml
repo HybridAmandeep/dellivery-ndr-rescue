@@ -1,0 +1,41 @@
+# Docker Compose for local/self-hosted Dellivery NDR Rescue + optional n8n automation.
+# Note: Use .env for secrets (never commit .env). Pilot datasets stay outside the image.
+services:
+  app:
+    build: .
+    ports:
+      - "8787:8787"
+    env_file:
+      - .dev.vars
+    environment:
+      - PORT=8787
+      - ENABLE_LOCAL_CRON=true
+    volumes:
+      - ndr_data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - APP_BASE_URL=http://app:8787
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/workflows:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  ndr_data:
+  n8n_data:

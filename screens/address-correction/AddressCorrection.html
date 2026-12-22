@@ -1,0 +1,296 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Address Correction — Dellivery NDR Rescue</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="73db7b9f80d42c60===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-paper': '#F5F1E8',
+        'surface': '#FFFFFF',
+        'on-surface': '#242521',
+        'on-surface-muted': '#484740',
+        'surface-muted': '#E6E2D9',
+        'surface-tint': '#EDF2EA',
+        'primary': '#344B39',
+        'primary-hover': '#1F3525',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CEE9D1',
+        'on-primary-container': '#092011',
+        'brick': '#9D3A2B',
+        'on-brick': '#FFFFFF',
+        'surface-brick': '#FFEDEA',
+        'on-surface-brick': '#690005',
+        'outline': '#CAC6BE',
+        'outline-strong': '#797770',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Archivo"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'confirmation-lift': '180ms',
+        'panel-reveal': '180ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'confirmation-lift': '0ms',
+        'panel-reveal': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'confirmation-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-reveal': 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Lato:wght@400;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes confirmationLift {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-confirmation-lift {
+      animation: confirmationLift 180ms cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-confirmation-lift {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-warm-paper text-on-surface min-h-screen font-body">
+  <div class="max-w-md mx-auto min-h-screen bg-warm-paper flex flex-col">
+
+    <!-- Task Flow Header + Signature Shipping Label -->
+    <header class="bg-surface border-b border-outline">
+      <div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm border-b border-outline">
+        <a href="../customer-chat/CustomerChat.html" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg">Back to chat</span>
+        </a>
+        <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Address update</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-muted">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">package_2</span>
+          <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">DLV-9104-IN</span>
+        </div>
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline rounded-sm">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">location_on</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Address incomplete</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Prototype State Switcher -->
+    <div class="px-gutter-md py-gutter-xs bg-surface border-b border-outline flex items-center justify-between gap-gutter-sm">
+      <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">PIN state</span>
+      <div class="flex flex-wrap gap-gutter-xs" role="group" aria-label="Address PIN states">
+        <button type="button" data-pinstate="valid" class="pin-state-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-primary bg-primary text-on-primary">Valid</button>
+        <button type="button" data-pinstate="invalid" class="pin-state-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">Invalid PIN</button>
+        <button type="button" data-pinstate="unserved" class="pin-state-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">Not served</button>
+        <button type="button" data-pinstate="confirmed" class="pin-state-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">Saved</button>
+      </div>
+    </div>
+
+    <main id="address-main" class="flex-1 p-gutter-md flex flex-col gap-gutter-md">
+      <!-- Rendered by JS -->
+    </main>
+  </div>
+
+  <script>
+    const MOCK_DATA = {
+      trackingId: "DLV-9104-IN",
+      unservedPins: ["999001", "110999"],
+      initialAddress: {
+        line1: "Flat 4B, 12th Main Road",
+        landmark: "Opposite Metro Pillar 42",
+        city: "Bengaluru",
+        pin: "560038"
+      }
+    };
+
+    const UI_STATE = {
+      pinState: "valid", // valid | invalid | unserved | confirmed
+      form: { ...MOCK_DATA.initialAddress }
+    };
+
+    const mainEl = document.getElementById("address-main");
+
+    function render() {
+      document.querySelectorAll(".pin-state-btn").forEach(btn => {
+        const active = btn.dataset.pinstate === UI_STATE.pinState;
+        btn.className = active
+          ? "pin-state-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-primary bg-primary text-on-primary"
+          : "pin-state-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface";
+      });
+
+      if (UI_STATE.pinState === "confirmed") {
+        mainEl.innerHTML = `
+          <article class="bg-surface border border-primary rounded-md p-gutter-lg flex flex-col gap-gutter-md animate-confirmation-lift">
+            <div class="flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[24px] text-primary shrink-0" aria-hidden="true">check_circle</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Address updated for re-attempt</h1>
+                <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">We’ve sent your updated address to the local hub for the next delivery run.</p>
+              </div>
+            </div>
+            <div class="border-t border-outline pt-gutter-md flex flex-col gap-gutter-xs">
+              <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">${UI_STATE.form.line1}</p>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Landmark: ${UI_STATE.form.landmark}</p>
+              <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">${UI_STATE.form.city} — <span class="font-mono text-mono-sm">${UI_STATE.form.pin}</span></p>
+            </div>
+            <a href="../reschedule-confirmation/RescheduleConfirmation.html" class="w-full min-h-[44px] inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-primary hover:bg-primary-hover text-on-primary rounded font-label text-label-lg">
+              <span data-design-text-token="label-lg">Pick delivery window</span>
+            </a>
+          </article>
+        `;
+        return;
+      }
+
+      const isInvalid = UI_STATE.pinState === "invalid";
+      const isUnserved = UI_STATE.pinState === "unserved";
+      const pinValue = isInvalid ? "5600A" : isUnserved ? "999001" : UI_STATE.form.pin;
+      const pinErrorMsg = isInvalid
+        ? "Enter a valid 6-digit PIN code (numbers only)."
+        : isUnserved
+        ? "This PIN isn’t served. Check it or ask for help."
+        : "";
+
+      mainEl.innerHTML = `
+        <form id="address-form" class="bg-surface border border-outline rounded-md p-gutter-md flex flex-col gap-gutter-md" novalidate>
+          <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Correct delivery address</h1>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Add a clear house number or landmark so the rider can find you.</p>
+          </header>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Address line or house number</span>
+            <input id="inp-line1" type="text" value="${UI_STATE.form.line1}" required class="w-full min-h-[44px] px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Landmark</span>
+            <input id="inp-landmark" type="text" value="${UI_STATE.form.landmark}" class="w-full min-h-[44px] px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none">
+          </label>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">City</span>
+              <input id="inp-city" type="text" value="${UI_STATE.form.city}" required class="w-full min-h-[44px] px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">6-digit PIN</span>
+              <input
+                id="inp-pin"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                value="${pinValue}"
+                aria-invalid="${isInvalid || isUnserved ? 'true' : 'false'}"
+                aria-describedby="pin-error"
+                class="w-full min-h-[44px] px-gutter-sm py-gutter-xs ${isInvalid || isUnserved ? 'bg-surface-brick text-on-surface-brick border-brick focus:border-brick focus:ring-brick' : 'bg-surface text-on-surface border-outline-strong focus:border-primary focus:ring-primary'} border rounded font-mono text-mono-md focus:ring-2 focus:outline-none"
+              >
+            </label>
+          </div>
+
+          ${pinErrorMsg ? `
+            <div id="pin-error" role="alert" class="bg-surface-brick border border-brick rounded p-gutter-sm flex items-start gap-gutter-xs">
+              <span class="material-symbols-outlined text-[18px] text-brick shrink-0" aria-hidden="true">error</span>
+              <span class="font-body text-body-sm text-on-surface-brick" data-design-text-token="body-sm">${pinErrorMsg}</span>
+            </div>
+          ` : ""}
+
+          <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+            <button type="submit" class="w-full min-h-[44px] px-gutter-md py-gutter-sm bg-primary hover:bg-primary-hover text-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Save updated address</span>
+            </button>
+            ${isUnserved ? `
+              <a href="../customer-chat/CustomerChat.html" class="w-full min-h-[44px] inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-surface border border-outline-strong text-on-surface rounded font-label text-label-lg">
+                <span data-design-text-token="label-lg">Ask ops for help</span>
+              </a>
+            ` : ""}
+          </div>
+        </form>
+      `;
+
+      document.getElementById("address-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const pin = document.getElementById("inp-pin").value.trim();
+        UI_STATE.form.line1 = document.getElementById("inp-line1").value.trim();
+        UI_STATE.form.landmark = document.getElementById("inp-landmark").value.trim();
+        UI_STATE.form.city = document.getElementById("inp-city").value.trim();
+        UI_STATE.form.pin = pin;
+
+        if (!/^\d{6}$/.test(pin)) {
+          UI_STATE.pinState = "invalid";
+        } else if (MOCK_DATA.unservedPins.includes(pin)) {
+          UI_STATE.pinState = "unserved";
+        } else {
+          UI_STATE.pinState = "confirmed";
+        }
+        render();
+      });
+    }
+
+    document.querySelectorAll(".pin-state-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        UI_STATE.pinState = btn.dataset.pinstate;
+        render();
+      });
+    });
+
+    render();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,532 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Chat — Dellivery NDR Rescue</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="73db7b9f80d42c60===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-paper': '#F5F1E8',
+        'surface': '#FFFFFF',
+        'on-surface': '#242521',
+        'on-surface-muted': '#484740',
+        'surface-muted': '#E6E2D9',
+        'surface-tint': '#EDF2EA',
+        'primary': '#344B39',
+        'primary-hover': '#1F3525',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CEE9D1',
+        'on-primary-container': '#092011',
+        'brick': '#9D3A2B',
+        'on-brick': '#FFFFFF',
+        'surface-brick': '#FFEDEA',
+        'on-surface-brick': '#690005',
+        'outline': '#CAC6BE',
+        'outline-strong': '#797770',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Archivo"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'confirmation-lift': '180ms',
+        'panel-reveal': '180ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'confirmation-lift': '0ms',
+        'panel-reveal': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'confirmation-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-reveal': 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Lato:wght@400;600&amp;family=Source+Code+Pro:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;600&amp;family=Noto+Sans+Tamil:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    body { font-family: 'Lato', 'Noto Sans Devanagari', 'Noto Sans Tamil', sans-serif; }
+    @keyframes confirmationLift {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-confirmation-lift {
+      animation: confirmationLift 180ms cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-confirmation-lift {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-warm-paper text-on-surface min-h-screen">
+  <div class="max-w-md mx-auto min-h-screen bg-surface border-x border-outline flex flex-col">
+
+    <!-- Compact Shipping-Label Header (Signature) -->
+    <header class="bg-surface border-b border-outline sticky top-0 z-10">
+      <div class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm bg-surface-muted border-b border-outline">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">package_2</span>
+          <span id="hdr-tracking" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">DLV-8492-IN</span>
+        </div>
+        <span id="hdr-status-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline rounded-sm">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+          <span id="hdr-status-text" class="font-label text-label-sm" data-design-text-token="label-sm">Action needed</span>
+        </span>
+      </div>
+
+      <!-- Compact Shipment Card -->
+      <div class="px-gutter-md py-gutter-sm flex items-start justify-between gap-gutter-sm border-b border-outline">
+        <div class="flex flex-col gap-gutter-xs">
+          <p id="hdr-brand" class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Kaveri Roasters · Order #KR-419</p>
+          <p id="hdr-reason" class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Delivery attempted — customer unavailable</p>
+        </div>
+        <a href="../ops-queue/OpsQueue.html" class="font-label text-label-sm text-primary underline underline-offset-2 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" data-design-text-token="label-sm">Ops view</a>
+      </div>
+
+      <!-- Prototype Controls: Language & Scenario State Switcher -->
+      <div class="px-gutter-md py-gutter-xs bg-warm-paper border-b border-outline flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Language</span>
+          <div class="flex flex-wrap gap-gutter-xs" role="group" aria-label="Language examples">
+            <button type="button" data-lang="en" class="lang-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-primary bg-primary text-on-primary">EN</button>
+            <button type="button" data-lang="hinglish" class="lang-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">Hinglish</button>
+            <button type="button" data-lang="hi" class="lang-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">हिन्दी</button>
+            <button type="button" data-lang="ta" class="lang-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">தமிழ்</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Scenario</span>
+          <select id="scenario-select" aria-label="Chat scenario state" class="px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded-sm font-label text-label-sm focus:border-primary focus:ring-1 focus:ring-primary">
+            <option value="reschedule">Failed delivery · Reschedule</option>
+            <option value="cod">COD not ready · Prepaid link</option>
+            <option value="cancel">Didn&#39;t order / Don&#39;t want</option>
+            <option value="reminder">No reply + Reminder + Handoff</option>
+            <option value="stop">Opt-out after STOP</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- Chat Thread (Breathing room for mobile chat) -->
+    <main id="chat-thread" class="flex-1 bg-warm-paper px-gutter-md py-gutter-lg flex flex-col gap-gutter-md" aria-live="polite">
+      <!-- Rendered by JS from MOCK_DATA + UI_STATE -->
+    </main>
+
+    <!-- Interactive Slot Picker / Quick Replies / Action Dock -->
+    <section id="action-dock" class="bg-surface border-t border-outline px-gutter-md py-gutter-md flex flex-col gap-gutter-sm">
+      <!-- Rendered by JS -->
+    </section>
+
+    <!-- Message Composer -->
+    <footer class="bg-surface border-t border-outline px-gutter-md py-gutter-sm">
+      <form id="composer-form" class="flex items-center gap-gutter-sm">
+        <label for="composer-input" class="sr-only">Type a reply</label>
+        <input id="composer-input" type="text" placeholder="Reply or type STOP to opt out" class="flex-1 min-h-[44px] px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-body text-body-md placeholder:text-on-surface-muted focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none disabled:bg-surface-muted disabled:cursor-not-allowed">
+        <button id="composer-send" type="submit" aria-label="Send message" class="inline-flex items-center justify-center w-[44px] h-[44px] bg-primary hover:bg-primary-hover text-on-primary rounded transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50 disabled:cursor-not-allowed">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // MOCK DATA (Separate from UI state for easy backend/Antigravity wiring)
+    // =========================================================================
+    const MOCK_DATA = {
+      shipments: {
+        reschedule: {
+          trackingId: "DLV-8492-IN",
+          brand: "Kaveri Roasters · Order #KR-419",
+          reason: "Delivery attempted — customer unavailable",
+          status: "Action needed",
+          statusTone: "neutral"
+        },
+        cod: {
+          trackingId: "DLV-7310-IN",
+          brand: "Deccan Looms · COD ₹1,240",
+          reason: "Cash on delivery not ready",
+          status: "Payment option",
+          statusTone: "neutral"
+        },
+        cancel: {
+          trackingId: "DLV-6044-IN",
+          brand: "Malabar Botanics · Order #MB-208",
+          reason: "Customer declined at doorstep",
+          status: "RTO review",
+          statusTone: "brick"
+        },
+        reminder: {
+          trackingId: "DLV-5519-IN",
+          brand: "Vindhya Crafts · Order #VC-902",
+          reason: "Gate locked — no answer on call",
+          status: "Human handoff",
+          statusTone: "olive"
+        },
+        stop: {
+          trackingId: "DLV-3301-IN",
+          brand: "Kaveri Roasters · Order #KR-388",
+          reason: "Delivery attempted — customer unavailable",
+          status: "Opted out",
+          statusTone: "neutral"
+        }
+      },
+      locales: {
+        en: {
+          greeting: "Hi Arjun, we couldn’t deliver your Kaveri Roasters parcel (DLV-8492-IN) today at 11:42 AM because no one was available.",
+          prompt: "Choose what you’d like to do next:",
+          quickReplies: [
+            { label: "Pick a new date", action: "open-reschedule" },
+            { label: "Fix address", href: "../address-correction/AddressCorrection.html" },
+            { label: "I didn’t order this", action: "switch-cancel" }
+          ],
+          slotPrompt: "Pick a day and time window:",
+          ctaReview: "Review re-attempt"
+        },
+        hinglish: {
+          greeting: "Hi Arjun, aapka Kaveri Roasters parcel (DLV-8492-IN) aaj 11:42 AM par deliver nahi ho paya kyunki koi available nahi tha.",
+          prompt: "Aage kya karna chahenge?",
+          quickReplies: [
+            { label: "Nayi date chunein", action: "open-reschedule" },
+            { label: "Address theek karein", href: "../address-correction/AddressCorrection.html" },
+            { label: "Maine order nahi kiya", action: "switch-cancel" }
+          ],
+          slotPrompt: "Naya din aur time slot chunein:",
+          ctaReview: "Details check karein"
+        },
+        hi: {
+          greeting: "नमस्ते अर्जुन, आपका कावेरी रोस्टर्स पार्सल (DLV-8492-IN) आज 11:42 AM पर डिलीवर नहीं हो सका क्योंकि कोई उपलब्ध नहीं था।",
+          prompt: "कृपया चुनें कि आप आगे क्या करना चाहते हैं:",
+          quickReplies: [
+            { label: "नई तारीख चुनें", action: "open-reschedule" },
+            { label: "पता सुधारें", href: "../address-correction/AddressCorrection.html" },
+            { label: "मैंने यह ऑर्डर नहीं किया", action: "switch-cancel" }
+          ],
+          slotPrompt: "डिलीवरी के लिए दिन और समय चुनें:",
+          ctaReview: "री-अटेम्प्ट समीक्षा करें"
+        },
+        ta: {
+          greeting: "வணக்கம் அர்ஜுன், உங்கள் காவேரி ரோஸ்டர்ஸ் பார்சல் (DLV-8492-IN) இன்று 11:42 AM மணிக்கு வழங்க முடியவில்லை; யாரும் இல்லை.",
+          prompt: "அடுத்து என்ன செய்ய விரும்புகிறீர்கள்?",
+          quickReplies: [
+            { label: "புதிய தேதி தேர்வு", action: "open-reschedule" },
+            { label: "முகவரி திருத்தவும்", href: "../address-correction/AddressCorrection.html" },
+            { label: "நான் ஆர்டர் செய்யவில்லை", action: "switch-cancel" }
+          ],
+          slotPrompt: "நாள் மற்றும் நேரத்தைத் தேர்ந்தெடுக்கவும்:",
+          ctaReview: "மீண்டும் முயற்சியை சரிபார்க்கவும்"
+        }
+      }
+    };
+
+    // =========================================================================
+    // UI STATE
+    // =========================================================================
+    const UI_STATE = {
+      lang: "en",
+      scenario: "reschedule",
+      showSlotPicker: true,
+      selectedDate: "Tomorrow, 22 Dec",
+      selectedSlot: "Afternoon (1–5 PM)",
+      codConfirmed: false,
+      cancelChoice: null,
+      customMessages: []
+    };
+
+    const threadEl = document.getElementById("chat-thread");
+    const dockEl = document.getElementById("action-dock");
+    const scenarioSelect = document.getElementById("scenario-select");
+    const composerInput = document.getElementById("composer-input");
+    const composerSend = document.getElementById("composer-send");
+
+    function bubbleHTML(sender, text, time, extraClass = "") {
+      if (sender === "customer") {
+        return `
+          <div class="flex flex-col items-end gap-gutter-xs ${extraClass}">
+            <div class="max-w-[85%] bg-primary text-on-primary px-gutter-md py-gutter-sm rounded-md rounded-br-sm">
+              <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">${text}</p>
+            </div>
+            <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">${time}</span>
+          </div>
+        `;
+      }
+      return `
+        <div class="flex flex-col items-start gap-gutter-xs ${extraClass}">
+          <div class="max-w-[88%] bg-surface border border-outline text-on-surface px-gutter-md py-gutter-sm rounded-md rounded-bl-sm">
+            <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">${text}</p>
+          </div>
+          <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">${time}</span>
+        </div>
+      `;
+    }
+
+    function renderHeader() {
+      const s = MOCK_DATA.shipments[UI_STATE.scenario];
+      document.getElementById("hdr-tracking").textContent = s.trackingId;
+      document.getElementById("hdr-brand").textContent = s.brand;
+      document.getElementById("hdr-reason").textContent = s.reason;
+      document.getElementById("hdr-status-text").textContent = s.status;
+
+      const badge = document.getElementById("hdr-status-badge");
+      if (s.statusTone === "brick") {
+        badge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface-brick text-on-surface-brick border border-brick rounded-sm";
+      } else if (s.statusTone === "olive") {
+        badge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-primary-container text-on-primary-container border border-primary rounded-sm";
+      } else {
+        badge.className = "inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline rounded-sm";
+      }
+    }
+
+    function renderThreadAndDock() {
+      renderHeader();
+      const loc = MOCK_DATA.locales[UI_STATE.lang];
+      let messages = [];
+      let dockHTML = "";
+
+      composerInput.disabled = false;
+      composerSend.disabled = false;
+
+      if (UI_STATE.scenario === "reschedule") {
+        messages.push(bubbleHTML("system", loc.greeting, "11:45 AM"));
+        messages.push(bubbleHTML("system", loc.prompt, "11:45 AM"));
+
+        const qrButtons = loc.quickReplies.map(qr => {
+          if (qr.href) {
+            return `<a href="${qr.href}" class="px-gutter-sm py-gutter-xs bg-surface hover:bg-surface-muted text-on-surface border border-outline-strong rounded font-label text-label-sm">${qr.label}</a>`;
+          }
+          return `<button type="button" data-action="${qr.action}" class="qr-btn px-gutter-sm py-gutter-xs bg-surface hover:bg-surface-muted text-on-surface border border-outline-strong rounded font-label text-label-sm">${qr.label}</button>`;
+        }).join("");
+
+        dockHTML = `
+          <div class="flex flex-wrap gap-gutter-xs">${qrButtons}</div>
+          ${UI_STATE.showSlotPicker ? `
+            <div class="pt-gutter-sm border-t border-outline flex flex-col gap-gutter-sm">
+              <p class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">${loc.slotPrompt}</p>
+              <div class="grid grid-cols-2 gap-gutter-xs">
+                ${["Tomorrow, 22 Dec", "Wed, 23 Dec"].map(d => `
+                  <button type="button" data-date="${d}" class="date-btn px-gutter-sm py-gutter-xs rounded border text-left font-label text-label-sm ${UI_STATE.selectedDate === d ? 'bg-surface-tint border-primary text-on-surface' : 'bg-surface border-outline text-on-surface-muted'}">${d}</button>
+                `).join("")}
+              </div>
+              <div class="grid grid-cols-3 gap-gutter-xs">
+                ${["Morning (9–1)", "Afternoon (1–5 PM)", "Evening (5–9)"].map(sl => `
+                  <button type="button" data-slot="${sl}" class="slot-btn px-gutter-xs py-gutter-xs rounded border text-center font-label text-label-sm ${UI_STATE.selectedSlot === sl ? 'bg-surface-tint border-primary text-on-surface' : 'bg-surface border-outline text-on-surface-muted'}">${sl}</button>
+                `).join("")}
+              </div>
+              <a href="../reschedule-confirmation/RescheduleConfirmation.html" class="w-full inline-flex items-center justify-center min-h-[44px] px-gutter-md py-gutter-sm bg-primary hover:bg-primary-hover text-on-primary rounded font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">${loc.ctaReview}</span>
+              </a>
+            </div>
+          ` : ""}
+        `;
+      } else if (UI_STATE.scenario === "cod") {
+        messages.push(bubbleHTML("system", "Hi Meera, delivery for Deccan Looms (DLV-7310-IN, COD ₹1,240) paused because cash wasn’t ready.", "10:15 AM"));
+        messages.push(bubbleHTML("system", "Would you like to switch to prepaid UPI/card and get a payment link for tomorrow’s attempt?", "10:15 AM"));
+        if (UI_STATE.codConfirmed) {
+          messages.push(bubbleHTML("customer", "Yes, switch to prepaid", "10:17 AM"));
+          messages.push(`
+            <div class="flex flex-col items-start gap-gutter-xs animate-confirmation-lift">
+              <div class="max-w-[90%] bg-surface border border-primary rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs text-primary">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">link</span>
+                  <span class="font-title text-title-sm" data-design-text-token="title-sm">Prepaid payment link (placeholder)</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Pay ₹1,240 via the delivery system link below. No card or bank details are collected in this chat.</p>
+                <div class="px-gutter-sm py-gutter-xs bg-warm-paper border border-outline rounded-sm font-mono text-mono-sm text-on-surface break-all">
+                  https://pay.dellivery-rescue.example/DLV-7310-IN
+                </div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums">10:17 AM</span>
+            </div>
+          `);
+          dockHTML = `<p class="font-body text-body-sm text-on-surface-muted text-center">Waiting for payment confirmation from carrier system.</p>`;
+        } else {
+          dockHTML = `
+            <div class="flex flex-col gap-gutter-sm">
+              <button type="button" id="confirm-prepaid-btn" class="w-full min-h-[44px] px-gutter-md py-gutter-sm bg-primary hover:bg-primary-hover text-on-primary rounded font-label text-label-lg">
+                <span data-design-text-token="label-lg">Confirm switch to prepaid</span>
+              </button>
+              <a href="../reschedule-confirmation/RescheduleConfirmation.html" class="w-full min-h-[44px] inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-surface border border-outline-strong text-on-surface rounded font-label text-label-lg">
+                <span data-design-text-token="label-lg">Keep COD &amp; pick new date</span>
+              </a>
+            </div>
+          `;
+        }
+      } else if (UI_STATE.scenario === "cancel") {
+        messages.push(bubbleHTML("system", "Hi Rohan, delivery for Malabar Botanics (DLV-6044-IN) was declined at the doorstep.", "09:30 AM"));
+        messages.push(bubbleHTML("customer", UI_STATE.cancelChoice || "I didn’t order this", "09:32 AM"));
+        messages.push(bubbleHTML("system", "Understood. We’ve flagged this shipment for return-to-origin (RTO) and won’t attempt delivery again. An operations specialist will verify with the sender.", "09:32 AM"));
+        dockHTML = `
+          <div class="flex flex-wrap gap-gutter-xs">
+            <button type="button" data-cancel="I didn’t order this" class="cancel-btn px-gutter-sm py-gutter-xs bg-surface border border-outline-strong rounded font-label text-label-sm text-on-surface">I didn’t order this</button>
+            <button type="button" data-cancel="I don’t want it" class="cancel-btn px-gutter-sm py-gutter-xs bg-surface border border-outline-strong rounded font-label text-label-sm text-on-surface">I don’t want it</button>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Return-to-origin queued. No further action needed.</p>
+        `;
+      } else if (UI_STATE.scenario === "reminder") {
+        messages.push(bubbleHTML("system", "Hi Kavya, we couldn’t deliver Vindhya Crafts (DLV-5519-IN) because the gate was locked. Reply to pick a new slot.", "Yesterday, 4:10 PM"));
+        messages.push(bubbleHTML("system", "Reminder: Your parcel is still at the local hub. Would you like us to try again tomorrow or update your address?", "Today, 9:00 AM"));
+        messages.push(`
+          <div class="bg-surface-tint border border-primary rounded-md px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">support_agent</span>
+            <div class="flex flex-col">
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Handed off to operations</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">No reply after 1 reminder · Priya M. is reviewing your case.</span>
+            </div>
+          </div>
+        `);
+        dockHTML = `
+          <a href="../ops-case-detail/OpsCaseDetail.html" class="w-full min-h-[44px] inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-surface border border-outline-strong text-on-surface rounded font-label text-label-lg">
+            <span data-design-text-token="label-lg">View case in Ops Console</span>
+          </a>
+        `;
+      } else if (UI_STATE.scenario === "stop") {
+        messages.push(bubbleHTML("system", "Hi Dev, we couldn’t deliver Kaveri Roasters (DLV-3301-IN) today. Reply to reschedule.", "12:05 PM"));
+        messages.push(bubbleHTML("customer", "STOP", "12:07 PM"));
+        messages.push(`
+          <div class="bg-surface border border-outline rounded-md px-gutter-md py-gutter-sm flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">notifications_off</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Updates paused</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">You won’t receive further delivery messages for DLV-3301-IN.</span>
+            </div>
+          </div>
+        `);
+        composerInput.disabled = true;
+        composerSend.disabled = true;
+        dockHTML = `<p class="font-body text-body-sm text-on-surface-muted text-center" data-design-text-token="body-sm">Opted out after STOP. Composer disabled.</p>`;
+      }
+
+      UI_STATE.customMessages.forEach(m => {
+        messages.push(bubbleHTML(m.sender, m.text, m.time));
+      });
+
+      threadEl.innerHTML = messages.join("");
+      dockEl.innerHTML = dockHTML;
+
+      // Bind dynamic dock listeners
+      dockEl.querySelectorAll(".date-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          UI_STATE.selectedDate = btn.dataset.date;
+          renderThreadAndDock();
+        });
+      });
+      dockEl.querySelectorAll(".slot-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          UI_STATE.selectedSlot = btn.dataset.slot;
+          renderThreadAndDock();
+        });
+      });
+      dockEl.querySelectorAll(".qr-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (btn.dataset.action === "open-reschedule") {
+            UI_STATE.showSlotPicker = true;
+          } else if (btn.dataset.action === "switch-cancel") {
+            UI_STATE.scenario = "cancel";
+            scenarioSelect.value = "cancel";
+          }
+          renderThreadAndDock();
+        });
+      });
+      dockEl.querySelectorAll(".cancel-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          UI_STATE.cancelChoice = btn.dataset.cancel;
+          renderThreadAndDock();
+        });
+      });
+      const prepaidBtn = document.getElementById("confirm-prepaid-btn");
+      if (prepaidBtn) {
+        prepaidBtn.addEventListener("click", () => {
+          UI_STATE.codConfirmed = true;
+          renderThreadAndDock();
+        });
+      }
+    }
+
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        UI_STATE.lang = btn.dataset.lang;
+        document.querySelectorAll(".lang-btn").forEach(b => {
+          const active = b.dataset.lang === UI_STATE.lang;
+          b.className = active
+            ? "lang-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-primary bg-primary text-on-primary"
+            : "lang-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface";
+        });
+        renderThreadAndDock();
+      });
+    });
+
+    scenarioSelect.addEventListener("change", () => {
+      UI_STATE.scenario = scenarioSelect.value;
+      UI_STATE.customMessages = [];
+      renderThreadAndDock();
+    });
+
+    document.getElementById("composer-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = composerInput.value.trim();
+      if (!val) return;
+      if (val.toUpperCase() === "STOP") {
+        UI_STATE.scenario = "stop";
+        scenarioSelect.value = "stop";
+        composerInput.value = "";
+        renderThreadAndDock();
+        return;
+      }
+      UI_STATE.customMessages.push({ sender: "customer", text: val, time: "Just now" });
+      composerInput.value = "";
+      renderThreadAndDock();
+    });
+
+    renderThreadAndDock();
+  </script>
+
+
+</body></html>

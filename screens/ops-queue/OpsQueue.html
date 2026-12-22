@@ -1,0 +1,502 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ops Queue — Dellivery NDR Rescue</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="73db7b9f80d42c60===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-paper': '#F5F1E8',
+        'surface': '#FFFFFF',
+        'on-surface': '#242521',
+        'on-surface-muted': '#484740',
+        'surface-muted': '#E6E2D9',
+        'surface-tint': '#EDF2EA',
+        'primary': '#344B39',
+        'primary-hover': '#1F3525',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#CEE9D1',
+        'on-primary-container': '#092011',
+        'brick': '#9D3A2B',
+        'on-brick': '#FFFFFF',
+        'surface-brick': '#FFEDEA',
+        'on-surface-brick': '#690005',
+        'outline': '#CAC6BE',
+        'outline-strong': '#797770',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Archivo"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'confirmation-lift': '180ms',
+        'panel-reveal': '180ms',
+        'state-change': '150ms',
+      },
+      transitionDelay: {
+        'confirmation-lift': '0ms',
+        'panel-reveal': '0ms',
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'confirmation-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-reveal': 'cubic-bezier(0.2, 0, 0, 1)',
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Lato:wght@400;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes panelReveal {
+      from { opacity: 0; transform: translateX(6px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-panel-reveal {
+      animation: panelReveal 180ms cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-panel-reveal {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-warm-paper text-on-surface min-h-screen font-body">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Ops Shell Header -->
+    <header class="bg-surface border-b border-outline px-gutter-lg py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-wrap items-center gap-gutter-md min-w-0">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">package_2</span>
+          <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Dellivery NDR Rescue</span>
+        </div>
+        <nav aria-label="Primary" class="flex flex-wrap items-center gap-gutter-sm sm:border-l sm:border-outline sm:pl-gutter-md">
+          <a href="../ops-queue/OpsQueue.html" aria-current="page" class="px-gutter-sm py-gutter-xs rounded-sm bg-surface-tint text-primary font-label text-label-lg" data-design-text-token="label-lg">Ops Queue</a>
+          <a href="../ops-case-detail/OpsCaseDetail.html" class="px-gutter-sm py-gutter-xs rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-lg" data-design-text-token="label-lg">Case Detail</a>
+          <a href="../customer-chat/CustomerChat.html" class="px-gutter-sm py-gutter-xs rounded-sm text-on-surface-muted hover:text-on-surface font-label text-label-lg" data-design-text-token="label-lg">Customer Chat</a>
+        </nav>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="px-gutter-sm py-gutter-xs bg-surface-muted border border-outline rounded-sm font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Sample data · No live API</span>
+        <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Queue view states">
+          <button type="button" data-qstate="ready" class="qstate-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-primary bg-primary text-on-primary">Ready</button>
+          <button type="button" data-qstate="loading" class="qstate-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">Loading</button>
+          <button type="button" data-qstate="empty" class="qstate-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">Empty</button>
+          <button type="button" data-qstate="error" class="qstate-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface">Error</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- 4 KPI Cards (Sample data, reschedule != delivered) -->
+      <section aria-label="Operations metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        <article class="bg-surface border border-outline rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="font-label text-label-sm text-on-surface-muted uppercase tracking-wide" data-design-text-token="label-sm">Contacted</h2>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Sample</span>
+          </div>
+          <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">208</p>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">NDR cases messaged (24h)</p>
+        </article>
+
+        <article class="bg-surface border border-outline rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="font-label text-label-sm text-on-surface-muted uppercase tracking-wide" data-design-text-token="label-sm">Resolved</h2>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Sample</span>
+          </div>
+          <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">142</p>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Confirmed action (not delivered)</p>
+        </article>
+
+        <article class="bg-surface border border-outline rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="font-label text-label-sm text-on-surface-muted uppercase tracking-wide" data-design-text-token="label-sm">Rescued %</h2>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Sample</span>
+          </div>
+          <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">68.3%</p>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">142 of 208 confirmed</p>
+        </article>
+
+        <article class="bg-surface border border-outline rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <h2 class="font-label text-label-sm text-on-surface-muted uppercase tracking-wide" data-design-text-token="label-sm">Median time to resolve</h2>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Sample</span>
+          </div>
+          <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">14m</p>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">NDR received to confirmation</p>
+        </article>
+      </section>
+
+      <!-- Main Workspace: Compact Queue (left) + Non-shifting Case Panel (right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+
+        <!-- Queue Column -->
+        <section class="lg:col-span-8 bg-surface border border-outline rounded-md overflow-hidden">
+          <!-- Filters Toolbar -->
+          <div class="p-gutter-md border-b border-outline flex flex-wrap items-center gap-gutter-sm">
+            <div class="relative flex-1 min-w-[180px]">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="search-tracking" type="search" placeholder="Search tracking ID (DLV-...)" aria-label="Search by tracking ID" class="w-full pl-9 pr-3 py-gutter-xs min-h-10 bg-surface text-on-surface border border-outline-strong rounded font-mono text-mono-sm focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none">
+            </div>
+
+            <select id="filter-status" aria-label="Filter by status" class="min-h-10 px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-label text-label-sm">
+              <option value="all">All statuses</option>
+              <option value="Awaiting reply">Awaiting reply</option>
+              <option value="TMS failed">TMS failed</option>
+              <option value="Re-attempt scheduled">Re-attempt scheduled</option>
+              <option value="RTO review">RTO review</option>
+            </select>
+
+            <select id="filter-reason" aria-label="Filter by failure reason" class="min-h-10 px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-label text-label-sm">
+              <option value="all">All reasons</option>
+              <option value="Customer unavailable">Customer unavailable</option>
+              <option value="COD not ready">COD not ready</option>
+              <option value="Address incomplete">Address incomplete</option>
+              <option value="Declined">Declined</option>
+            </select>
+
+            <select id="filter-lang" aria-label="Filter by language" class="min-h-10 px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-label text-label-sm">
+              <option value="all">All languages</option>
+              <option value="EN">English</option>
+              <option value="Hinglish">Hinglish</option>
+              <option value="HI">Hindi</option>
+              <option value="TA">Tamil</option>
+            </select>
+
+            <select id="filter-brand" aria-label="Filter by brand" class="min-h-10 px-gutter-sm py-gutter-xs bg-surface text-on-surface border border-outline-strong rounded font-label text-label-sm">
+              <option value="all">All brands</option>
+              <option value="Kaveri Roasters">Kaveri Roasters</option>
+              <option value="Deccan Looms">Deccan Looms</option>
+              <option value="Malabar Botanics">Malabar Botanics</option>
+            </select>
+          </div>
+
+          <div id="queue-body">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Desktop Case Preview Panel (hidden on <lg so smaller screens use separate Case Detail view) -->
+        <aside id="case-preview-panel" class="hidden lg:flex lg:col-span-4 bg-surface border border-outline rounded-md flex-col overflow-hidden" aria-label="Selected case summary">
+          <!-- Rendered by JS -->
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const MOCK_DATA = [
+      {
+        id: "DLV-8492-IN",
+        brand: "Kaveri Roasters",
+        reason: "Customer unavailable",
+        lastActivity: "4m ago",
+        status: "Awaiting reply",
+        tone: "neutral",
+        lang: "Hinglish",
+        owner: "Bot · Hinglish",
+        humanHandling: false,
+        customerMasked: "Arjun N. · +91 ••••• 82104",
+        summary: "Bot sent 3 slot options in Hinglish. Waiting for customer selection."
+      },
+      {
+        id: "DLV-7310-IN",
+        brand: "Deccan Looms",
+        reason: "COD not ready",
+        lastActivity: "12m ago",
+        status: "TMS failed",
+        tone: "brick",
+        lang: "EN",
+        owner: "Human · Priya M.",
+        humanHandling: true,
+        customerMasked: "Meera S. · +91 ••••• 48210",
+        summary: "Customer confirmed prepaid switch. Carrier TMS sync timed out; retry needed."
+      },
+      {
+        id: "DLV-9104-IN",
+        brand: "Kaveri Roasters",
+        reason: "Address incomplete",
+        lastActivity: "27m ago",
+        status: "Re-attempt scheduled",
+        tone: "olive",
+        lang: "TA",
+        owner: "Bot · TA",
+        humanHandling: false,
+        customerMasked: "Karthik R. · +91 ••••• 19302",
+        summary: "Customer updated landmark and 6-digit PIN 600042. TMS confirmed."
+      },
+      {
+        id: "DLV-6044-IN",
+        brand: "Malabar Botanics",
+        reason: "Declined",
+        lastActivity: "41m ago",
+        status: "RTO review",
+        tone: "brick",
+        lang: "HI",
+        owner: "Bot · HI",
+        humanHandling: false,
+        customerMasked: "Rohan V. · +91 ••••• 77419",
+        summary: "Customer replied 'मैंने यह ऑर्डर नहीं किया'. Needs ops verification before RTO."
+      }
+    ];
+
+    const UI_STATE = {
+      queueState: "ready", // ready | loading | empty | error
+      selectedId: "DLV-7310-IN",
+      search: "",
+      status: "all",
+      reason: "all",
+      lang: "all",
+      brand: "all"
+    };
+
+    const queueBodyEl = document.getElementById("queue-body");
+    const panelEl = document.getElementById("case-preview-panel");
+
+    function statusBadge(status, tone) {
+      if (tone === "brick") {
+        return `<span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface-brick text-on-surface-brick border border-brick rounded-sm font-label text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>${status}</span>`;
+      }
+      if (tone === "olive") {
+        return `<span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-primary-container text-on-primary-container border border-primary rounded-sm font-label text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>${status}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs bg-surface-muted text-on-surface border border-outline rounded-sm font-label text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>${status}</span>`;
+    }
+
+    function renderQueue() {
+      document.querySelectorAll(".qstate-btn").forEach(btn => {
+        const active = btn.dataset.qstate === UI_STATE.queueState;
+        btn.className = active
+          ? "qstate-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-primary bg-primary text-on-primary"
+          : "qstate-btn px-gutter-sm py-gutter-xs rounded-sm font-label text-label-sm border border-outline bg-surface text-on-surface";
+      });
+
+      if (UI_STATE.queueState === "loading") {
+        queueBodyEl.innerHTML = `
+          <div class="p-gutter-lg flex flex-col gap-gutter-sm" role="status">
+            <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Loading NDR queue…</p>
+            <div class="h-[36px] bg-surface-muted rounded-sm"></div>
+            <div class="h-[36px] bg-surface-muted rounded-sm"></div>
+            <div class="h-[36px] bg-surface-muted rounded-sm"></div>
+          </div>
+        `;
+        renderPanel(null);
+        return;
+      }
+
+      if (UI_STATE.queueState === "error") {
+        queueBodyEl.innerHTML = `
+          <div class="p-gutter-lg flex flex-col items-start gap-gutter-sm" role="alert">
+            <div class="flex items-center gap-gutter-xs text-brick">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">error</span>
+              <h3 class="font-title text-title-sm text-on-surface-brick" data-design-text-token="title-sm">Couldn’t load the NDR queue</h3>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Check your connection or retry fetching today’s cases.</p>
+            <button type="button" id="retry-queue-btn" class="px-gutter-md py-gutter-xs bg-brick text-on-brick rounded font-label text-label-sm">Retry</button>
+          </div>
+        `;
+        document.getElementById("retry-queue-btn").addEventListener("click", () => {
+          UI_STATE.queueState = "ready";
+          renderQueue();
+        });
+        renderPanel(null);
+        return;
+      }
+
+      const filtered = UI_STATE.queueState === "empty" ? [] : MOCK_DATA.filter(item => {
+        if (UI_STATE.search && !item.id.toLowerCase().includes(UI_STATE.search.toLowerCase())) return false;
+        if (UI_STATE.status !== "all" && item.status !== UI_STATE.status) return false;
+        if (UI_STATE.reason !== "all" && item.reason !== UI_STATE.reason) return false;
+        if (UI_STATE.lang !== "all" && item.lang !== UI_STATE.lang) return false;
+        if (UI_STATE.brand !== "all" && item.brand !== UI_STATE.brand) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        queueBodyEl.innerHTML = `
+          <div class="p-gutter-xl text-center flex flex-col items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[28px] text-on-surface-muted" aria-hidden="true">inbox</span>
+            <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">No matching NDR cases</h3>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Try clearing a filter or searching another tracking ID.</p>
+          </div>
+        `;
+        renderPanel(null);
+        return;
+      }
+
+      queueBodyEl.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface-muted border-b border-outline">
+                <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted uppercase tracking-wide">Tracking ID</th>
+                <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted uppercase tracking-wide">Reason</th>
+                <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted uppercase tracking-wide">Last activity</th>
+                <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted uppercase tracking-wide">Status</th>
+                <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-muted uppercase tracking-wide">Owner</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline">
+              ${filtered.map(row => `
+                <tr
+                  tabindex="0"
+                  data-id="${row.id}"
+                  aria-selected="${row.id === UI_STATE.selectedId ? 'true' : 'false'}"
+                  class="queue-row cursor-pointer ${row.id === UI_STATE.selectedId ? 'bg-surface-tint' : 'bg-surface hover:bg-warm-paper'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface tabular-nums">
+                    <a href="../ops-case-detail/OpsCaseDetail.html" class="lg:hidden underline underline-offset-2 text-primary">${row.id}</a>
+                    <span class="hidden lg:inline">${row.id}</span>
+                  </td>
+                  <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface">${row.reason}</td>
+                  <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-muted tabular-nums">${row.lastActivity}</td>
+                  <td class="px-gutter-md py-gutter-sm">${statusBadge(row.status, row.tone)}</td>
+                  <td class="px-gutter-md py-gutter-sm font-label text-label-sm ${row.humanHandling ? 'text-primary' : 'text-on-surface'}">${row.owner}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      queueBodyEl.querySelectorAll(".queue-row").forEach(tr => {
+        tr.addEventListener("click", () => {
+          UI_STATE.selectedId = tr.dataset.id;
+          renderPanel(MOCK_DATA.find(x => x.id === UI_STATE.selectedId), true);
+          queueBodyEl.querySelectorAll(".queue-row").forEach(r => {
+            const sel = r.dataset.id === UI_STATE.selectedId;
+            r.setAttribute("aria-selected", sel ? "true" : "false");
+            r.className = `queue-row cursor-pointer ${sel ? 'bg-surface-tint' : 'bg-surface hover:bg-warm-paper'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`;
+          });
+        });
+        tr.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            UI_STATE.selectedId = tr.dataset.id;
+            renderPanel(MOCK_DATA.find(x => x.id === UI_STATE.selectedId), true);
+            queueBodyEl.querySelectorAll(".queue-row").forEach(r => {
+              const sel = r.dataset.id === UI_STATE.selectedId;
+              r.setAttribute("aria-selected", sel ? "true" : "false");
+              r.className = `queue-row cursor-pointer ${sel ? 'bg-surface-tint' : 'bg-surface hover:bg-warm-paper'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary`;
+            });
+          }
+        });
+      });
+
+      const activeItem = filtered.find(x => x.id === UI_STATE.selectedId) || filtered[0];
+      renderPanel(activeItem, false);
+    }
+
+    function renderPanel(item, animate = false) {
+      if (!item) {
+        panelEl.innerHTML = `<div class="p-gutter-lg text-center font-body text-body-sm text-on-surface-muted">Select a case from the queue to inspect.</div>`;
+        return;
+      }
+      panelEl.innerHTML = `
+        <div class="${animate ? 'animate-panel-reveal' : ''} flex flex-col">
+          <header class="px-gutter-md py-gutter-sm bg-surface-muted border-b border-outline flex items-center justify-between gap-gutter-sm">
+            <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">${item.id}</span>
+            ${statusBadge(item.status, item.tone)}
+          </header>
+          <div class="p-gutter-md flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">${item.brand} · ${item.reason}</p>
+              <p class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">${item.customerMasked}</p>
+            </div>
+
+            ${item.humanHandling ? `
+              <div class="px-gutter-sm py-gutter-xs bg-primary-container text-on-primary-container border border-primary rounded-sm flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">support_agent</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Bot paused · Human handling</span>
+              </div>
+            ` : ""}
+
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">${item.summary}</p>
+
+            <div class="flex flex-col gap-gutter-sm pt-gutter-xs border-t border-outline">
+              <button type="button" id="panel-takeover-btn" class="w-full min-h-[40px] inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs bg-primary hover:bg-primary-hover text-on-primary rounded font-label text-label-lg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
+                <span data-design-text-token="label-lg">${item.humanHandling ? "Human handling active" : "Take over"}</span>
+              </button>
+              <a href="../ops-case-detail/OpsCaseDetail.html" class="w-full min-h-[40px] inline-flex items-center justify-center px-gutter-md py-gutter-xs bg-surface hover:bg-surface-muted text-on-surface border border-outline-strong rounded font-label text-label-lg">
+                <span data-design-text-token="label-lg">Open full case detail</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("panel-takeover-btn").addEventListener("click", () => {
+        item.humanHandling = true;
+        item.owner = "Human · You";
+        renderQueue();
+      });
+    }
+
+    document.getElementById("search-tracking").addEventListener("input", (e) => {
+      UI_STATE.search = e.target.value;
+      renderQueue();
+    });
+    document.getElementById("filter-status").addEventListener("change", (e) => { UI_STATE.status = e.target.value; renderQueue(); });
+    document.getElementById("filter-reason").addEventListener("change", (e) => { UI_STATE.reason = e.target.value; renderQueue(); });
+    document.getElementById("filter-lang").addEventListener("change", (e) => { UI_STATE.lang = e.target.value; renderQueue(); });
+    document.getElementById("filter-brand").addEventListener("change", (e) => { UI_STATE.brand = e.target.value; renderQueue(); });
+    document.querySelectorAll(".qstate-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        UI_STATE.queueState = btn.dataset.qstate;
+        renderQueue();
+      });
+    });
+
+    renderQueue();
+  </script>
+
+
+</body></html>

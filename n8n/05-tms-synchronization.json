@@ -1,0 +1,57 @@
+{
+  "name": "05 - TMS Synchronization & Reconciliation",
+  "nodes": [
+    {
+      "id": "sync-cron",
+      "name": "Every 10 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 10 }]
+        }
+      }
+    },
+    {
+      "id": "fetch-queue",
+      "name": "Fetch Open Ops Queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.APP_BASE_URL || 'http://127.0.0.1:8787'}}/api/ops/queue",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{'Bearer ' + ($env.OPS_PASSWORD || '')}}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "poll-now",
+      "name": "Poll TMS Feed & Retry Outbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 300],
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL || 'http://127.0.0.1:8787'}}/api/ops/poll-now",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "={{'Bearer ' + ($env.OPS_PASSWORD || '')}}" }
+          ]
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 10 Minutes": { "main": [[{ "node": "Fetch Open Ops Queue", "type": "main", "index": 0 }]] },
+    "Fetch Open Ops Queue": { "main": [[{ "node": "Poll TMS Feed & Retry Outbox", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
