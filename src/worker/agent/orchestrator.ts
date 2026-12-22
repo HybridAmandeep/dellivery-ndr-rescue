@@ -920,8 +920,8 @@ export async function handleCustomerTurn(opts: {
       conversationId: conv.id,
       eventType: "cost_recorded",
       actor: "system",
-      summary: `LLM fallback (${extraction.model ?? "gemini-2.5-flash"}) cost ₹${extraction.costInr.toFixed(4)}`,
-      details: { model: extraction.model ?? "gemini-2.5-flash", cost_inr: extraction.costInr },
+      summary: `LLM fallback (${extraction.model ?? "gemini-3.5-flash-lite"}) cost ₹${extraction.costInr.toFixed(4)}`,
+      details: { model: extraction.model ?? "gemini-3.5-flash-lite", cost_inr: extraction.costInr },
       createdAt: ts,
     });
   }
@@ -1521,6 +1521,30 @@ export async function handleCustomerTurn(opts: {
     }
 
     default: {
+      if (data.reason === "delivery_question") {
+        // Mixed weather/delivery question — do NOT alter pending action or schedule anything
+        const qMsg =
+          effectiveLang === "hi"
+            ? "मौसम या स्थानीय कारणों से डिलीवरी के समय पर असर पड़ सकता है, लेकिन मैंने अभी कोई नई तारीख शेड्यूल नहीं की है। क्या आप किसी निश्चित तारीख और स्लॉट पर री-अटेम्प्ट शेड्यूल करना चाहते हैं?"
+            : effectiveLang === "ta"
+              ? "வானிலை அல்லது உள்ளூர் காரணங்களால் டெலிவரி நேரம் மாறலாம், ஆனால் புதிய தேதி எதுவும் திட்டமிடப்படவில்லை. வேறு தேதி மற்றும் நேரத்தைத் தேர்வு செய்ய விரும்புகிறீர்களா?"
+              : effectiveLang === "hinglish"
+                ? "Mausam ya local conditions se delivery timing par asar pad sakta hai, lekin maine koi nayi date schedule nahi ki hai. Kya aap koi specific date aur slot choose karna chahte hain?"
+                : "Weather and local conditions can sometimes affect delivery timing, and I have not scheduled or changed any delivery date. Would you like to pick a specific date and slot or keep your current options?";
+        replyMessages.push(
+          await emitBotMessage(
+            opts.db,
+            opts.tenantId,
+            shipmentRow.id,
+            conv.id,
+            effectiveLang,
+            qMsg,
+            ts,
+            { kind: "delivery_question_clarify" }
+          )
+        );
+        break;
+      }
       if (data.reason === "unavailable_or_options") {
         // Clear any stale/incomplete pending proposal and ask which alternative day & slot works
         await updateConversation(opts.db, conv.id, opts.tenantId, {

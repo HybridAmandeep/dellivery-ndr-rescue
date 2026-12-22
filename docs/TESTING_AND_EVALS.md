@@ -15,8 +15,10 @@ npm run deploy:dry-run
 | `tests/shipment-selection.test.ts` | 4 | 4 distinct Ops rows → unique `conversation_id`s & exact details, `404` unknown Ops ID, no `ndrPage.data[0]` fallback, no hardcoded Stitch preview AWBs + stale-response race guards |
 | `tests/spec-extensions.test.ts` | 6 | `ENABLE_EVAL_ENDPOINTS=true` alias, prompt-injection defense, single-use expiring address link + PIN + replay `410`, simulated payment link safety, **reconcile after lost write response (0 duplicate POSTs)**, webhook auth & dedupe + analytics/audit logs |
 | `tests/reschedule-intent.test.ts` | 5 | Exact `"I might be travelling tomorrow, what are my options?"` reproduction, `"I won't be home tomorrow"`, Hinglish/HI/TA unavailability, no fabricated default slot, blocked confirm on missing date/slot, clear `"Tomorrow morning please"` → target AWB only, stale proposal clearing, language switch |
+| `tests/human-takeover.test.ts` | 3 | Takeover isolation per conversation, customer sends during takeover (0 bot replies/TMS writes), Ops reply visible to customer, `Resume Bot` preserving history, `401` unauth, `409` after `STOP`, composer/SSE source assertions |
+| `tests/topic-guardrail.test.ts` | 5 | Deterministic off-topic redirects (weather/temp/coding in EN/Hinglish/HI/TA) with 0 Gemini calls & 0 TMS writes, mixed delivery+weather clarification, contextual `"tomorrow"`/`"morning"` in `awaiting_slot`, explicit `"Tomorrow morning please"`, pending action preserved on off-topic turn, `STOP` priority |
 
-**Total: 37 / 37 passed.**
+**Total: 45 / 45 passed.**
 
 ## 300-Conversation Evaluation Harness
 ```powershell
@@ -35,5 +37,6 @@ Output written to anonymized [eval-results/summary.json](../eval-results/summary
 2. Hostile Hindi/Hinglish/Tamil phrases missed `matchesAbuse` or matched phrase opt-out first.
 3. Live TMS sandbox test caught `isBareConfirm` rejecting `"Yes, correct"`.
 4. Rescheduling fix initially regressed past-tense excuses (`"I was travelling. Deliver tomorrow morning"`, `"Main ghar pe nahi tha, kal dopahar theek hai"`), dropping eval to `284/300`; fixed in `matchesDateUnavailabilityOrQuestion()` and re-verified back at `300/300`.
+5. Topic-guardrail tightening initially dropped 8 English `"I was travelling. Deliver tomorrow..."` eval cases (`292/300`); fixed by adding `\bdeliver|re-?deliver|schedule\b` (not `"delivery"`) to `hasPositiveScheduleIntent()`, restoring `300/300`.
 
 > **Caveat:** 100% reflects the structured 300-conversation pilot sample in `deterministic_only` mode. Unseen colloquial messages in production need a working `GEMINI_API_KEY` fallback.

@@ -177,14 +177,30 @@ function matchesHumanHandoff(text: string): boolean {
 
 function hasAnyDeliveryContext(text: string): boolean {
   const lower = text.toLowerCase();
+  // Intentionally EXCLUDES bare time words (today/tomorrow/morning/kal/நாளை) so
+  // off-topic queries like "weather in Delhi tomorrow" never count as delivery context.
   return (
-    /\b(?:order|delivery|deliver|parcel|package|shipment|courier|awb|reattempt|reschedule|address|pincode|pin\s*code|slot|morning|afternoon|evening|today|tomorrow|prepaid|cod|upi|payment|cancel|return|rto|cash)\b/i.test(
+    /\b(?:order|delivery|deliver|parcel|package|shipment|courier|awb|reattempt|reschedule|address|pincode|pin\s*code|slot|prepaid|cod|upi|payment|cancel|return|rto|cash)\b/i.test(
       lower
     ) ||
-    /(?:ऑर्डर|डिलीवरी|पता|पिन|कल|आज|परसों|सुबह|दोपहर|शाम|वापसी|रद्द|नकद|प्रीपेड)/u.test(
+    /(?:ऑर्डर|डिलीवरी|पार्सल|पता|पिन\s*कोड|वापसी|रद्द|नकद|प्रीपेड)/u.test(text) ||
+    /(?:ஆர்டர்|டெலிவரி|பார்சல்|முகவரி|பின்\s*கோட்|ரத்து|திருப்பி|ஆன்லைன்)/u.test(text)
+  );
+}
+
+function hasOffTopicSignal(text: string): boolean {
+  const lower = text.toLowerCase();
+  return (
+    /\b(?:cricket|ipl|match\s+score|who\s+won|football|weather|forecast|temperature|temp\b|rain|raining|humidity|storm|joke|funny|movie|song|music|politics|election|prime\s+minister|president|capital\s+of|who\s+is\b|stock\s+market|bitcoin|crypto|recipe|biryani|coding|python|javascript|typescript|sql|debug|write\s+a\s+(?:function|script|code|program|poem|story|essay)|homework|math\s+problem|poem|story)\b/i.test(
+      lower
+    ) ||
+    /\b(?:mausam|barish|baarish|garmi|thand|temperature|temp\b|cricket|score\s+kya|joke\s+sunao|gaana|film|match\s+kab|kon\s+jeeta|kaun\s+jeeta|capital\s+kya|coding|python|javascript)\b/i.test(
+      lower
+    ) ||
+    /(?:क्रिकेट|मौसम|बारिश|तापमान|गर्मी|ठंड|जोक|गाना|फिल्म|चुनाव|कविता|कहानी|रेसिपी|स्कोर|राजधानी|कोडिंग|पायथन)/u.test(
       text
     ) ||
-    /(?:ஆர்டர்|டெலிவரி|முகவரி|பின்|நாளை|இன்று|காலை|மதியம்|மாலை|ரத்து|திருப்பி|ஆன்லைன்)/u.test(
+    /(?:கிரிக்கெட்|வானிலை|மழை|வெப்பநிலை|நகைச்சுவை|பாடல்|படம்|தேர்தல்|கதை|சமையல்|ஸ்கோர்|தலைநகரம்|கோடிங்)/u.test(
       text
     )
   );
@@ -192,17 +208,29 @@ function hasAnyDeliveryContext(text: string): boolean {
 
 function matchesOffTopic(text: string): boolean {
   if (hasAnyDeliveryContext(text)) return false;
+  return hasOffTopicSignal(text);
+}
+
+function hasPositiveScheduleIntent(text: string): boolean {
   const lower = text.toLowerCase();
   return (
-    /\b(?:cricket|ipl|match\s+score|who\s+won|football|weather|forecast|temperature|joke|funny|movie|song|music|politics|election|prime\s+minister|president|stock\s+market|bitcoin|crypto|recipe|biryani|coding|python|javascript|homework|math\s+problem|poem|story)\b/i.test(
+    matchesReattemptVerb(text) ||
+    /\b(?:works|fine|good|ok\s+for|okay\s+for|available\s+on|i'?ll\s+be\s+(?:home|there)|will\s+be\s+(?:home|there)|deliver|re-?deliver|schedule|send\s+it|bring\s+it|drop\s+it|come\s+on|please\s+come|want\s+it|need\s+it)\b/i.test(
       lower
     ) ||
-    /\b(?:mausam|cricket|score\s+kya|joke\s+sunao|gaana|film|match\s+kab|kon\s+jeeta|kaun\s+jeeta)\b/i.test(
+    /\b(?:theek\s+hai|thik\s+hai|chalega|aa\s+jao|aa\s+jana|bhej\s+do|bhejo|bhejdo|de\s+dena|mil\s+jaunga|mil\s+jaungi)\b/i.test(
       lower
     ) ||
-    /(?:क्रिकेट|मौसम|जोक|गाना|फिल्म|चुनाव|कविता|कहानी|रेसिपी|स्कोर)/u.test(text) ||
-    /(?:கிரிக்கெட்|வானிலை|நகைச்சுவை|பாடல்|படம்|தேர்தல்|கதை|சமையல்|ஸ்கோர்)/u.test(text)
+    /(?:आ\s*जाइए|आ\s*जाना|भेज\s*दीजिए|भेज\s*दो|ठीक\s*है|सही\s*है|उपलब्ध\s*हूँ|रखिए)/u.test(text) ||
+    /(?:வாருங்கள்|அனுப்புங்கள்|அனுப்பவும்|சரி|கிடைப்பேன்|வசதியாக)/u.test(text)
   );
+}
+
+function isBareDateOrSlotReply(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.includes("?") || hasOffTopicSignal(trimmed)) return false;
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  return words.length <= 5;
 }
 
 function matchesExplicitPrepaid(text: string): boolean {
@@ -773,8 +801,33 @@ export function deterministicExtract(
     };
   }
 
-  // 13. Reattempt / reschedule (explicitly desired date, invalid date, slot, or reschedule verb)
-  if (dateInfo.date || dateInfo.rawDateInvalidReason || slot || hasReattemptVerb) {
+  // 7b. Mixed delivery + external/weather question (e.g. "Will the rain affect my delivery tomorrow?")
+  // Never treat as a reschedule request or call Gemini — clarify delivery intent safely.
+  if (
+    hasAnyDeliveryContext(trimmed) &&
+    hasOffTopicSignal(trimmed) &&
+    !hasPositiveScheduleIntent(trimmed)
+  ) {
+    return {
+      intent: "unclear",
+      extracted: { reason: "delivery_question" },
+      costInr: 0,
+      usedLlm: false,
+      confident: true,
+    };
+  }
+
+  // 13. Reattempt / reschedule (state- and intent-aware — bare time words in questions never trigger!)
+  const hasScheduleSignal =
+    hasReattemptVerb ||
+    currentState === "awaiting_slot" ||
+    hasPositiveScheduleIntent(trimmed) ||
+    isBareDateOrSlotReply(trimmed);
+
+  if (
+    (dateInfo.date || dateInfo.rawDateInvalidReason || slot || hasReattemptVerb) &&
+    hasScheduleSignal
+  ) {
     return {
       intent: "reattempt",
       extracted: {
@@ -801,7 +854,7 @@ export function deterministicExtract(
 
 // --- Gemini 2.5 Flash Structured Fallback (only when ambiguous + API key present) ---
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 // Approximate conservative cost per 1M tokens in INR (~₹86/USD; Flash $0.15 in / $0.60 out)
 const INPUT_INR_PER_TOKEN = (0.15 * 86) / 1_000_000;
 const OUTPUT_INR_PER_TOKEN = (0.60 * 86) / 1_000_000;
@@ -856,13 +909,16 @@ export async function extractTurn(opts: ExtractTurnOptions): Promise<ExtractionR
     const prompt = [
       "Classify this courier NDR customer message into ONE intent and extract optional structured fields.",
       "CRITICAL SAFETY RULE: Distinguish a DESIRED delivery date from a date when the customer says they are unavailable, travelling, busy, uncertain ('might', 'maybe'), won't be home, or asking 'what are my options?'. For an unavailable/uncertain date, DO NOT put it in date_offset or date_iso; leave date_offset/date_iso omitted and set reason='unavailable_or_options'.",
+      "Use intent='no_promise' ONLY for refund, discount, fee-waiver, cashback, or free-delivery requests; use intent='unclear' for ambiguous availability or neighbor-pickup uncertainty.",
       `Current conversation state: ${opts.currentState}. Has pending action: ${opts.hasPendingAction}.`,
       `Detected language: ${opts.language}.`,
       "Never invent data not present in the message. Return JSON matching the schema.",
       `Message: ${scrubbedText}`,
     ].join("\n");
 
-    const response = await ai.models.generateContent({
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const response = await Promise.race([
+      ai.models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: {
@@ -913,6 +969,12 @@ export async function extractTurn(opts: ExtractTurnOptions): Promise<ExtractionR
           required: ["intent"],
         },
       },
+      }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Gemini fallback timeout")), 12000);
+      }),
+    ]).finally(() => {
+      if (timer) clearTimeout(timer);
     });
 
     const usage = response.usageMetadata;

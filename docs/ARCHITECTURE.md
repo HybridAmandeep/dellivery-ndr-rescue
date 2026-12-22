@@ -38,7 +38,7 @@ flowchart LR
 | Jobs | Redis + BullMQ | Cron Triggers (`*/2 min`) + `tms_writes` outbox | Durable outbox replaces transient queues; zero Redis dependency. |
 | Automation | n8n | 6 importable JSONs in `n8n/` | Ready for optional `docker compose up n8n`; backend owns state & validation. |
 | Real-time | WebSocket / SSE | SSE (`GET /api/ops/stream`) | Native `EventSource`, auto-reconnect, zero extra infra. |
-| AI | Gemini / OpenAI | `@google/genai` (`gemini-2.5-flash`) + deterministic rules | Works offline at ₹0; optional structured Gemini fallback for ambiguous turns. |
+| AI | Gemini / OpenAI | `@google/genai` (`gemini-3.5-flash-lite`) + deterministic rules | Works offline at ₹0; optional structured Gemini fallback for ambiguous turns. |
 
 ## 2. End-to-End Flow & State Machine
 

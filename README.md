@@ -84,7 +84,7 @@ Latest reported results from local verification:
 | Check | Result |
 |---|---|
 | TypeScript and production build | Passed |
-| Automated tests | 37/37 passed |
+| Automated tests | 45/45 passed |
 | Sample conversation evaluation, deterministic mode | 300/300 correct outcomes |
 | Sample conversations classified as rescued | 183 |
 | Cloudflare deployment dry-run | Passed |

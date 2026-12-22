@@ -1201,13 +1201,13 @@ export function formatNoPromiseDeflection(
 
 export function formatOffTopicRedirect(
   lang: SupportedLanguage,
-  awb: string
+  _awb: string
 ): string {
   const map: Record<SupportedLanguage, string> = {
-    en: `I can only help with your delivery for ${awb}. Would you like to reschedule delivery, update your address, switch to prepaid, or request a return?`,
-    hinglish: `Main sirf aapke ${awb} delivery ke baare mein madad kar sakta hoon. Kya aap reschedule, address update, prepaid payment ya return chahte hain?`,
-    hi: `मैं केवल आपके ${awb} डिलीवरी में सहायता कर सकता हूँ। क्या आप डिलीवरी रीशेड्यूल, पता अपडेट, प्रीपेड भुगतान या वापसी चाहते हैं?`,
-    ta: `${awb} டெலிவரி தொடர்பான உதவிகளை மட்டுமே என்னால் செய்ய முடியும். மறு டெலிவரி, முகவரி மாற்றம், ஆன்லைன் முன்பணம் அல்லது திரும்ப அனுப்ப உதவவா?`,
+    en: "I can help with your parcel delivery. What would you like to do?",
+    hinglish: "Main aapke parcel delivery mein madad kar sakta hoon. Aap kya karna chahte hain?",
+    hi: "मैं आपके पार्सल की डिलीवरी में मदद कर सकता हूँ। आप क्या करना चाहते हैं?",
+    ta: "உங்கள் பார்சல் டெலிவரியில் என்னால் உதவ முடியும். நீங்கள் என்ன செய்ய விரும்புகிறீர்கள்?",
   };
   return map[lang];
 }
