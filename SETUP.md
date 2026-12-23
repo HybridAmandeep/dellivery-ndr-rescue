@@ -15,7 +15,7 @@ Accurate step-by-step runbook for the **actual implemented codebase** of **Delli
 | npm | `11.19.0` | **Yes** | Bundled with Node.js |
 | Git | `2.45.1+` | **Yes** | For cloning and version control |
 | Docker Desktop | Any modern version | Optional | Only if running `docker-compose.yml` (**not installed/tested** on the build machine) |
-| PostgreSQL / Redis | Not required | No | Replaced by SQLite / Cloudflare D1 + durable `tms_writes` outbox (see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)) |
+| PostgreSQL / Redis | Not required | No | Replaced by SQLite / Cloudflare D1 + durable `tms_writes` outbox (see [ARCHITECTURE.md](./ARCHITECTURE.md)) |
 | n8n | `n8nio/n8n:latest` | Optional | Only if running the 6 importable workflow JSONs in `n8n/` |
 
 ---
@@ -68,7 +68,7 @@ cp .env.example .dev.vars
 | `OPS_PASSWORD` | Login password for `/ops` (and Bearer token for n8n) | Chosen by operator | `replace-with-strong-password` |
 | `SESSION_SECRET` | Random 32+ byte secret encrypting stored eval keys | Generate locally | 64 random hex chars |
 | `WEBHOOK_SECRET` | Optional shared secret for `POST /api/webhooks/ndr` (`X-Webhook-Secret`) | Generate locally | `""` |
-| `GEMINI_API_KEY` | Optional Google AI Studio key for Gemini 2.5 Flash fallback | https://aistudio.google.com/ | `""` (deterministic mode works if blank) |
+| `GEMINI_API_KEY` | Optional Google AI Studio key for Gemini 3.5 Flash-Lite fallback | https://aistudio.google.com/ | `""` (deterministic mode works if blank) |
 | `REMINDER_DELAY_MINUTES` | Minutes before sending the single follow-up reminder | Configurable | `15` |
 | `ESCALATION_AFTER_REMINDER_MINUTES` | Minutes after reminder before escalating to Ops | Configurable | `30` |
 | `ALLOWED_ORIGIN` | Allowed local Vite dev origin | Local dev | `http://localhost:5173` |

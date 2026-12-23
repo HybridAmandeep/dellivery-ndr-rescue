@@ -33,7 +33,7 @@ import {
   upsertTenant,
   verifyOpsSession,
 } from "./db/repo";
-import { TmsClient } from "./tms/client";
+import { TmsClient, TmsClientError } from "./tms/client";
 import { persistAndExecuteWrite } from "./tms/outbox";
 import { pollNdrFeed, runScheduledTick, sweepReminders } from "./jobs/poller";
 import { toIstTimestampIso, validateReattemptDate } from "./agent/dates";
@@ -246,7 +246,11 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
       });
     } catch (err) {
       const msg = redactPii(err instanceof Error ? err.message : "Failed to load NDR");
-      const status = msg.toLowerCase().includes("not found") ? 404 : 502;
+      const status =
+        (err instanceof TmsClientError && err.status === 404) ||
+        msg.toLowerCase().includes("not found")
+          ? 404
+          : 502;
       return c.json({ error: msg }, status);
     }
   });
@@ -336,7 +340,12 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
       return c.json(view);
     } catch (err) {
       const msg = redactPii(err instanceof Error ? err.message : "Failed to open conversation");
-      return c.json({ error: msg }, msg.toLowerCase().includes("not found") ? 404 : 502);
+      const status =
+        (err instanceof TmsClientError && err.status === 404) ||
+        msg.toLowerCase().includes("not found")
+          ? 404
+          : 502;
+      return c.json({ error: msg }, status);
     }
   });
 

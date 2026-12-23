@@ -15,6 +15,8 @@ export interface Env {
   GEMINI_API_KEY?: string;
   REMINDER_DELAY_MINUTES?: string;
   ESCALATION_AFTER_REMINDER_MINUTES?: string;
+  POLL_INTERVAL_MINUTES?: string;
+  POLL_MAX_PAGES?: string;
   ALLOWED_ORIGIN?: string;
   // Optional external messaging adapters (not required for core web chat)
   TELEGRAM_BOT_TOKEN?: string;

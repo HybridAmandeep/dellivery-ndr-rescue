@@ -6,16 +6,18 @@ import { redactPii, sha256Hex } from "../db/crypto";
 import {
   appendMessage,
   appendTimelineEvent,
+  claimTenantPollSlot,
   getShipmentById,
   listTenants,
   resolveTenantApiKey,
   updateConversation,
   updateShipment,
   updateTenantPollCursor,
-  upsertShipmentFromTms,
+  upsertShipmentEvent,
   upsertTenant,
   type ConversationRow,
   type ShipmentRow,
+  type TenantRow,
 } from "../db/repo";
 import { TmsClient } from "../tms/client";
 import { retryPendingWrites } from "../tms/outbox";
@@ -25,7 +27,9 @@ export interface PollNdrResult {
   pagesFetched: number;
   fetched: number;
   inserted: number;
+  updated: number;
   skipped: number;
+  nextCursor: number;
   errors: string[];
 }
 
@@ -39,9 +43,13 @@ export interface SweepRemindersResult {
 export interface ScheduledTickResult {
   tenantsProcessed: number;
   polls: PollNdrResult[];
+  pollsSkippedInterval: number;
   retries: Array<{ tenantId: string; processed: number; confirmed: number; needsRetry: number }>;
   sweeps: SweepRemindersResult[];
 }
+
+const DEFAULT_POLL_INTERVAL_MINUTES = 10;
+const DEFAULT_SCHEDULED_MAX_PAGES = 3;
 
 const TERMINAL_SHIPMENT_STATUSES = new Set([
   "resolved_reattempt",
@@ -84,10 +92,14 @@ export async function pollNdrFeed(opts: {
   tenantId: string;
   apiKey: string;
   maxPages?: number;
+  startPage?: number;
+  includePage1?: boolean;
+  stampLastPolledAt?: boolean;
   fetchFn?: typeof fetch;
   sleepFn?: (ms: number) => Promise<void>;
 }): Promise<PollNdrResult> {
   const maxPages = Math.max(1, opts.maxPages ?? 10);
+  const startPage = Math.max(1, Math.floor(opts.startPage ?? 1));
   const tms = new TmsClient({
     baseUrl: opts.env.TMS_BASE_URL,
     apiKey: opts.apiKey,
@@ -99,13 +111,27 @@ export async function pollNdrFeed(opts: {
   let pagesFetched = 0;
   let fetched = 0;
   let inserted = 0;
+  let updated = 0;
   let skipped = 0;
   const errors: string[] = [];
-  let page: number | null = 1;
-  let lastPage = 1;
 
-  while (page !== null && pagesFetched < maxPages) {
-    lastPage = page;
+  // Build page queue: when rotating through a large backlog (startPage > 1),
+  // optionally check page 1 first so brand-new NDRs stay within the 30-min contact target.
+  const queue: number[] = [];
+  if (opts.includePage1 && startPage > 1) {
+    queue.push(1);
+  }
+  queue.push(startPage);
+
+  const visited = new Set<number>();
+  let nextCursor = startPage;
+  let reachedEnd = false;
+
+  while (queue.length > 0 && pagesFetched < maxPages) {
+    const page = queue.shift()!;
+    if (visited.has(page)) continue;
+    visited.add(page);
+
     try {
       const resp = await tms.listOpenNdrs({ status: "open", page, perPage: 50 });
       pagesFetched += 1;
@@ -114,16 +140,13 @@ export async function pollNdrFeed(opts: {
       for (const event of items) {
         if (!event || !event.ndr_id || !event.awb) continue;
         fetched += 1;
-        const { shipment, inserted: wasInserted } = await upsertShipmentFromTms(
-          opts.db,
-          opts.tenantId,
-          event,
-        );
+        const { id: shipmentId, inserted: wasInserted, updated: wasUpdated } =
+          await upsertShipmentEvent(opts.db, opts.tenantId, event);
         if (wasInserted) {
           inserted += 1;
           await appendTimelineEvent(opts.db, {
             tenantId: opts.tenantId,
-            shipmentId: shipment.id,
+            shipmentId,
             eventType: "ndr_ingested",
             actor: "system",
             summary: `Ingested NDR ${event.ndr_id} for ${event.awb} (${event.reason_code})`,
@@ -135,26 +158,57 @@ export async function pollNdrFeed(opts: {
               attempt_no: event.attempt_no,
             },
           });
+        } else if (wasUpdated) {
+          updated += 1;
         } else {
           skipped += 1;
         }
       }
 
-      page = typeof resp.next_page === "number" && resp.next_page > page ? resp.next_page : null;
+      const nextPage =
+        typeof resp.next_page === "number" && resp.next_page > page ? resp.next_page : null;
+
+      if (page === 1 && opts.includePage1 && startPage > 1) {
+        // After refreshing page 1, continue rotating from startPage without overwriting cursor.
+        if (nextPage === null) {
+          reachedEnd = true;
+          break;
+        }
+      } else if (nextPage === null) {
+        reachedEnd = true;
+        nextCursor = 1;
+        break;
+      } else {
+        nextCursor = nextPage;
+        if (!visited.has(nextPage) && pagesFetched < maxPages) {
+          queue.push(nextPage);
+        }
+      }
     } catch (err) {
       errors.push(redactPii(err instanceof Error ? err.message : String(err)));
       break;
     }
   }
 
-  await updateTenantPollCursor(opts.db, opts.tenantId, lastPage);
+  if (reachedEnd) {
+    nextCursor = 1;
+  }
+
+  // Only write cursor to D1 when it actually changes (or caller explicitly wants last_polled_at stamped).
+  if (opts.stampLastPolledAt) {
+    await updateTenantPollCursor(opts.db, opts.tenantId, nextCursor, new Date().toISOString());
+  } else if (nextCursor !== startPage) {
+    await updateTenantPollCursor(opts.db, opts.tenantId, nextCursor);
+  }
 
   return {
     tenantId: opts.tenantId,
     pagesFetched,
     fetched,
     inserted,
+    updated,
     skipped,
+    nextCursor,
     errors,
   };
 }
@@ -320,6 +374,9 @@ export async function runScheduledTick(
   opts?: {
     nowMs?: number;
     maxPages?: number;
+    pollIntervalMinutes?: number;
+    fetchFn?: typeof fetch;
+    sleepFn?: (ms: number) => Promise<void>;
     formatReminder?: (args: {
       conversation: ConversationRow;
       shipment: ShipmentRow;
@@ -327,7 +384,27 @@ export async function runScheduledTick(
     }) => string;
   },
 ): Promise<ScheduledTickResult> {
+  const nowMs = opts?.nowMs ?? Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const parsedPollMin = Number(
+    opts?.pollIntervalMinutes ?? env.POLL_INTERVAL_MINUTES ?? DEFAULT_POLL_INTERVAL_MINUTES,
+  );
+  const pollIntervalMin =
+    Number.isFinite(parsedPollMin) && parsedPollMin >= 0
+      ? parsedPollMin
+      : DEFAULT_POLL_INTERVAL_MINUTES;
+  const pollCutoffIso = new Date(nowMs - pollIntervalMin * 60_000).toISOString();
+
+  const parsedMaxPages = Number(
+    opts?.maxPages ?? env.POLL_MAX_PAGES ?? DEFAULT_SCHEDULED_MAX_PAGES,
+  );
+  const maxPages =
+    Number.isFinite(parsedMaxPages) && parsedMaxPages >= 1
+      ? Math.floor(parsedMaxPages)
+      : DEFAULT_SCHEDULED_MAX_PAGES;
+
   const polls: PollNdrResult[] = [];
+  let pollsSkippedInterval = 0;
   const retries: Array<{
     tenantId: string;
     processed: number;
@@ -336,52 +413,82 @@ export async function runScheduledTick(
   }> = [];
   const sweeps: SweepRemindersResult[] = [];
 
+  const tenants = await listTenants(env.DB);
+  const tenantMap = new Map<string, TenantRow>(tenants.map((t) => [t.tenant_id, t]));
+
   const trimmedApiKey = env.TMS_API_KEY?.trim();
-  const defaultTenantId =
-    env.TMS_TENANT_ID?.trim() ||
-    (trimmedApiKey ? `tenant_${(await sha256Hex(trimmedApiKey)).slice(0, 12)}` : "default");
   if (trimmedApiKey) {
-    try {
-      await upsertTenant(env.DB, {
-        tenantId: defaultTenantId,
-        name: "default",
-        tmsApiKey: trimmedApiKey,
-        isEval: false,
-        sessionSecret: env.SESSION_SECRET,
-      });
-    } catch {
-      // Non-fatal: continue with existing tenant rows.
+    const keyHash = await sha256Hex(trimmedApiKey);
+    const defaultTenantId =
+      env.TMS_TENANT_ID?.trim() || `tenant_${keyHash.slice(0, 12)}`;
+    const existingDefault = tenantMap.get(defaultTenantId);
+    // Avoid any D1 tenant write when the default tenant already matches the configured key.
+    if (
+      !existingDefault ||
+      existingDefault.tms_api_key_hash !== keyHash ||
+      existingDefault.is_eval !== 0
+    ) {
+      try {
+        const upserted = await upsertTenant(env.DB, {
+          tenantId: defaultTenantId,
+          name: "default",
+          tmsApiKey: trimmedApiKey,
+          tmsApiKeyHash: keyHash,
+          isEval: false,
+          sessionSecret: env.SESSION_SECRET,
+        });
+        tenantMap.set(defaultTenantId, upserted);
+      } catch {
+        // Non-fatal: continue with existing tenant rows.
+      }
     }
   }
 
-  const tenants = await listTenants(env.DB);
-  const tenantIds = new Set<string>(tenants.map((t) => t.tenant_id));
-  if (trimmedApiKey) {
-    tenantIds.add(defaultTenantId);
-  }
-
-  for (const tenantId of tenantIds) {
+  for (const [tenantId, tenantRow] of tenantMap.entries()) {
     try {
-      const apiKey = await resolveTenantApiKey(env.DB, env, tenantId);
+      const apiKey = await resolveTenantApiKey(env.DB, env, tenantId, tenantRow);
       if (apiKey) {
-        const tenantRow = tenants.find((t) => t.tenant_id === tenantId);
-        // Only auto-poll non-eval tenants during scheduled cron ticks.
-        if (!tenantRow || tenantRow.is_eval === 0) {
-          polls.push(
-            await pollNdrFeed({
-              db: env.DB,
-              env,
-              tenantId,
-              apiKey,
-              maxPages: opts?.maxPages ?? 5,
-            }),
-          );
+        // Only auto-poll non-eval tenants on the bounded polling cadence (separate from 2-min reminder/outbox sweep).
+        if (tenantRow.is_eval === 0) {
+          const isDueForPoll =
+            pollIntervalMin === 0 ||
+            !tenantRow.last_polled_at ||
+            tenantRow.last_polled_at <= pollCutoffIso;
+
+          if (!isDueForPoll) {
+            pollsSkippedInterval += 1;
+          } else {
+            // Atomic claim prevents overlapping polls across concurrent Worker isolates.
+            const claimed =
+              pollIntervalMin === 0 ||
+              (await claimTenantPollSlot(env.DB, tenantId, nowIso, pollCutoffIso));
+            if (claimed) {
+              polls.push(
+                await pollNdrFeed({
+                  db: env.DB,
+                  env,
+                  tenantId,
+                  apiKey,
+                  maxPages,
+                  startPage: tenantRow.last_poll_page || 1,
+                  includePage1: true,
+                  stampLastPolledAt: false,
+                  fetchFn: opts?.fetchFn,
+                  sleepFn: opts?.sleepFn,
+                }),
+              );
+            } else {
+              pollsSkippedInterval += 1;
+            }
+          }
         }
 
         const tms = new TmsClient({
           baseUrl: env.TMS_BASE_URL,
           apiKey,
           db: env.DB,
+          fetchFn: opts?.fetchFn,
+          sleepFn: opts?.sleepFn,
         });
         const retryRes = await retryPendingWrites(env.DB, tms, tenantId, 20);
         retries.push({
@@ -397,7 +504,7 @@ export async function runScheduledTick(
           db: env.DB,
           env,
           tenantId,
-          nowMs: opts?.nowMs,
+          nowMs,
           formatReminder: opts?.formatReminder,
         }),
       );
@@ -407,8 +514,9 @@ export async function runScheduledTick(
   }
 
   return {
-    tenantsProcessed: tenantIds.size,
+    tenantsProcessed: tenantMap.size,
     polls,
+    pollsSkippedInterval,
     retries,
     sweeps,
   };

@@ -196,6 +196,22 @@ function round(val: number, decimals: number): number {
   return Math.round(val * factor) / factor;
 }
 
+function canonicalJson(value: unknown): string {
+  if (value === null || value === undefined || typeof value !== "object") {
+    return JSON.stringify(value ?? null);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+}
+
+function normalizeOptionalString(value: string | null | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 // --- View Mappers ---
 
 export function toSafeShipmentView(row: ShipmentRow): SafeShipmentView {
@@ -311,21 +327,49 @@ export async function upsertTenant(
         ? await encryptSecret(input.tmsApiKey, input.sessionSecret)
         : null;
 
-  await db
+  const insertRes = await db
     .prepare(
-      `INSERT INTO tenants (
+      `INSERT OR IGNORE INTO tenants (
         tenant_id, name, tms_api_key_hash, tms_api_key_enc, is_eval,
         last_poll_page, last_polled_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, 1, NULL, ?, ?)
-      ON CONFLICT(tenant_id) DO UPDATE SET
-        name = excluded.name,
-        tms_api_key_hash = excluded.tms_api_key_hash,
-        tms_api_key_enc = COALESCE(excluded.tms_api_key_enc, tenants.tms_api_key_enc),
-        is_eval = excluded.is_eval,
-        updated_at = excluded.updated_at`,
+      ) VALUES (?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
     )
     .bind(input.tenantId, input.name, keyHash, keyEnc, input.isEval ? 1 : 0, now, now)
     .run();
+
+  if ((insertRes.meta?.changes ?? 0) === 0) {
+    // True no-op when tenant metadata and key hash/ciphertext are unchanged.
+    await db
+      .prepare(
+        `UPDATE tenants SET
+          name = ?,
+          tms_api_key_hash = ?,
+          tms_api_key_enc = COALESCE(?, tms_api_key_enc),
+          is_eval = ?,
+          updated_at = ?
+        WHERE tenant_id = ?
+          AND (
+            name IS NOT ?
+            OR tms_api_key_hash IS NOT ?
+            OR (? IS NOT NULL AND tms_api_key_enc IS NOT ?)
+            OR is_eval IS NOT ?
+          )`,
+      )
+      .bind(
+        input.name,
+        keyHash,
+        keyEnc,
+        input.isEval ? 1 : 0,
+        now,
+        input.tenantId,
+        input.name,
+        keyHash,
+        keyEnc,
+        keyEnc,
+        input.isEval ? 1 : 0,
+      )
+      .run();
+  }
 
   const row = await getTenant(db, input.tenantId);
   if (!row) {
@@ -350,22 +394,56 @@ export async function updateTenantPollCursor(
   db: D1Database,
   tenantId: string,
   lastPollPage: number,
-  lastPolledAt = nowIso(),
-): Promise<void> {
-  await db
+  lastPolledAt?: string,
+): Promise<boolean> {
+  const safePage = Math.max(1, Math.floor(lastPollPage));
+  if (lastPolledAt !== undefined) {
+    const res = await db
+      .prepare(
+        `UPDATE tenants SET last_poll_page = ?, last_polled_at = ?, updated_at = ?
+         WHERE tenant_id = ?
+           AND (last_poll_page IS NOT ? OR last_polled_at IS NOT ?)`,
+      )
+      .bind(safePage, lastPolledAt, lastPolledAt, tenantId, safePage, lastPolledAt)
+      .run();
+    return (res.meta?.changes ?? 0) > 0;
+  }
+  const res = await db
     .prepare(
-      `UPDATE tenants SET last_poll_page = ?, last_polled_at = ?, updated_at = ? WHERE tenant_id = ?`,
+      `UPDATE tenants SET last_poll_page = ?, updated_at = ?
+       WHERE tenant_id = ?
+         AND last_poll_page IS NOT ?`,
     )
-    .bind(lastPollPage, lastPolledAt, lastPolledAt, tenantId)
+    .bind(safePage, nowIso(), tenantId, safePage)
     .run();
+  return (res.meta?.changes ?? 0) > 0;
+}
+
+export async function claimTenantPollSlot(
+  db: D1Database,
+  tenantId: string,
+  now: string,
+  cutoffIso: string,
+): Promise<boolean> {
+  const res = await db
+    .prepare(
+      `UPDATE tenants
+       SET last_polled_at = ?, updated_at = ?
+       WHERE tenant_id = ?
+         AND (last_polled_at IS NULL OR last_polled_at <= ?)`,
+    )
+    .bind(now, now, tenantId, cutoffIso)
+    .run();
+  return (res.meta?.changes ?? 0) > 0;
 }
 
 export async function resolveTenantApiKey(
   db: D1Database,
   env: Env,
   tenantId: string,
+  prefetchedTenant?: TenantRow | null,
 ): Promise<string | null> {
-  const tenant = await getTenant(db, tenantId);
+  const tenant = prefetchedTenant !== undefined ? prefetchedTenant : await getTenant(db, tenantId);
   if (tenant?.tms_api_key_enc) {
     const secret =
       env.SESSION_SECRET ||
@@ -401,51 +479,41 @@ export async function getTenantKey(
 
 // --- Shipments ---
 
-export async function upsertShipmentFromTms(
+export async function upsertShipmentEvent(
   db: D1Database,
   tenantId: string,
   event: TmsNdrEvent,
   options?: { now?: string },
-): Promise<{ shipment: ShipmentRow; inserted: boolean }> {
+): Promise<{ id: string; inserted: boolean; updated: boolean }> {
   const now = options?.now ?? nowIso();
   const id = `${tenantId}:${event.ndr_id}`;
 
-  const existing = await db
-    .prepare(`SELECT id FROM shipments WHERE tenant_id = ? AND ndr_id = ? LIMIT 1`)
-    .bind(tenantId, event.ndr_id)
-    .first<{ id: string }>();
-
+  const courierRemark = normalizeOptionalString(event.courier_remark);
+  const attemptNo = event.attempt_no ?? 1;
+  const incomingAttemptedAt = normalizeOptionalString(event.attempted_at) || null;
+  const attemptedAtForInsert = incomingAttemptedAt ?? now;
+  const paymentMode = normalizeOptionalString(event.payment_mode) || "COD";
+  const codAmount = Number(event.cod_amount ?? 0);
+  const customerName = normalizeOptionalString(event.customer?.name);
+  const customerPhone = normalizeOptionalString(event.customer?.phone);
   const preferredLang = normalizeLanguageOrNull(event.customer?.preferred_language);
-  const itemsJson = JSON.stringify(event.items ?? []);
+  const addressLine1 = normalizeOptionalString(event.address?.line1);
+  const addressLandmark = normalizeOptionalString(event.address?.landmark);
+  const addressCity = normalizeOptionalString(event.address?.city);
+  const addressPincode = normalizeOptionalString(event.address?.pincode);
+  const itemsJson = canonicalJson(event.items ?? []);
 
-  await db
+  // Step 1: Race-safe INSERT OR IGNORE on UNIQUE(tenant_id, ndr_id).
+  const insertRes = await db
     .prepare(
-      `INSERT INTO shipments (
+      `INSERT OR IGNORE INTO shipments (
         id, tenant_id, ndr_id, awb, brand, reason_code, courier_remark,
         attempt_no, attempted_at, payment_mode, cod_amount,
         customer_name, customer_phone, preferred_language,
         address_line1, address_landmark, address_city, address_pincode,
         items_json, status, tms_status, payment_link, scheduled_date, scheduled_slot,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'open', NULL, NULL, NULL, ?, ?)
-      ON CONFLICT(tenant_id, ndr_id) DO UPDATE SET
-        awb = excluded.awb,
-        brand = excluded.brand,
-        reason_code = excluded.reason_code,
-        courier_remark = excluded.courier_remark,
-        attempt_no = excluded.attempt_no,
-        attempted_at = excluded.attempted_at,
-        payment_mode = CASE WHEN shipments.status = 'resolved_prepaid' THEN shipments.payment_mode ELSE excluded.payment_mode END,
-        cod_amount = excluded.cod_amount,
-        customer_name = CASE WHEN excluded.customer_name != '' THEN excluded.customer_name ELSE shipments.customer_name END,
-        customer_phone = CASE WHEN excluded.customer_phone != '' THEN excluded.customer_phone ELSE shipments.customer_phone END,
-        preferred_language = COALESCE(excluded.preferred_language, shipments.preferred_language),
-        address_line1 = CASE WHEN shipments.status IN ('open', 'contacted', 'pending_confirmation') THEN excluded.address_line1 ELSE shipments.address_line1 END,
-        address_landmark = CASE WHEN shipments.status IN ('open', 'contacted', 'pending_confirmation') THEN excluded.address_landmark ELSE shipments.address_landmark END,
-        address_city = CASE WHEN shipments.status IN ('open', 'contacted', 'pending_confirmation') THEN excluded.address_city ELSE shipments.address_city END,
-        address_pincode = CASE WHEN shipments.status IN ('open', 'contacted', 'pending_confirmation') THEN excluded.address_pincode ELSE shipments.address_pincode END,
-        items_json = excluded.items_json,
-        updated_at = excluded.updated_at`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 'open', NULL, NULL, NULL, ?, ?)`,
     )
     .bind(
       id,
@@ -454,29 +522,136 @@ export async function upsertShipmentFromTms(
       event.awb,
       event.brand,
       event.reason_code,
-      event.courier_remark ?? "",
-      event.attempt_no ?? 1,
-      event.attempted_at ?? now,
-      event.payment_mode ?? "COD",
-      event.cod_amount ?? 0,
-      event.customer?.name ?? "",
-      event.customer?.phone ?? "",
+      courierRemark,
+      attemptNo,
+      attemptedAtForInsert,
+      paymentMode,
+      codAmount,
+      customerName,
+      customerPhone,
       preferredLang,
-      event.address?.line1 ?? "",
-      event.address?.landmark ?? "",
-      event.address?.city ?? "",
-      event.address?.pincode ?? "",
+      addressLine1,
+      addressLandmark,
+      addressCity,
+      addressPincode,
       itemsJson,
       now,
       now,
     )
     .run();
 
-  const row = await getShipmentById(db, tenantId, id);
-  if (!row) {
-    throw new Error(`Failed to upsert shipment ${id}`);
+  if ((insertRes.meta?.changes ?? 0) > 0) {
+    return { id, inserted: true, updated: false };
   }
-  return { shipment: row, inserted: !existing };
+
+  // Step 2: Atomic conditional UPDATE — true no-op (0 rows written) when effective fields match.
+  // Excludes updated_at, preserves missing upstream attempted_at, and preserves app-owned status/address/payment.
+  const updateRes = await db
+    .prepare(
+      `UPDATE shipments SET
+        awb = ?,
+        brand = ?,
+        reason_code = ?,
+        courier_remark = ?,
+        attempt_no = ?,
+        attempted_at = COALESCE(?, attempted_at),
+        payment_mode = CASE WHEN status = 'resolved_prepaid' THEN payment_mode ELSE ? END,
+        cod_amount = ?,
+        customer_name = CASE WHEN ? != '' THEN ? ELSE customer_name END,
+        customer_phone = CASE WHEN ? != '' THEN ? ELSE customer_phone END,
+        preferred_language = COALESCE(?, preferred_language),
+        address_line1 = CASE WHEN status IN ('open', 'contacted', 'pending_confirmation') THEN ? ELSE address_line1 END,
+        address_landmark = CASE WHEN status IN ('open', 'contacted', 'pending_confirmation') THEN ? ELSE address_landmark END,
+        address_city = CASE WHEN status IN ('open', 'contacted', 'pending_confirmation') THEN ? ELSE address_city END,
+        address_pincode = CASE WHEN status IN ('open', 'contacted', 'pending_confirmation') THEN ? ELSE address_pincode END,
+        items_json = ?,
+        updated_at = ?
+      WHERE tenant_id = ?
+        AND ndr_id = ?
+        AND (
+          awb IS NOT ?
+          OR brand IS NOT ?
+          OR reason_code IS NOT ?
+          OR courier_remark IS NOT ?
+          OR attempt_no IS NOT ?
+          OR (? IS NOT NULL AND attempted_at IS NOT ?)
+          OR (status != 'resolved_prepaid' AND payment_mode IS NOT ?)
+          OR cod_amount IS NOT ?
+          OR (? != '' AND customer_name IS NOT ?)
+          OR (? != '' AND customer_phone IS NOT ?)
+          OR (? IS NOT NULL AND preferred_language IS NOT ?)
+          OR (status IN ('open', 'contacted', 'pending_confirmation') AND (
+            address_line1 IS NOT ?
+            OR address_landmark IS NOT ?
+            OR address_city IS NOT ?
+            OR address_pincode IS NOT ?
+          ))
+          OR items_json IS NOT ?
+        )`,
+    )
+    .bind(
+      // SET values
+      event.awb,
+      event.brand,
+      event.reason_code,
+      courierRemark,
+      attemptNo,
+      incomingAttemptedAt,
+      paymentMode,
+      codAmount,
+      customerName,
+      customerName,
+      customerPhone,
+      customerPhone,
+      preferredLang,
+      addressLine1,
+      addressLandmark,
+      addressCity,
+      addressPincode,
+      itemsJson,
+      now,
+      // WHERE key
+      tenantId,
+      event.ndr_id,
+      // WHERE change detection
+      event.awb,
+      event.brand,
+      event.reason_code,
+      courierRemark,
+      attemptNo,
+      incomingAttemptedAt,
+      incomingAttemptedAt,
+      paymentMode,
+      codAmount,
+      customerName,
+      customerName,
+      customerPhone,
+      customerPhone,
+      preferredLang,
+      preferredLang,
+      addressLine1,
+      addressLandmark,
+      addressCity,
+      addressPincode,
+      itemsJson,
+    )
+    .run();
+
+  return { id, inserted: false, updated: (updateRes.meta?.changes ?? 0) > 0 };
+}
+
+export async function upsertShipmentFromTms(
+  db: D1Database,
+  tenantId: string,
+  event: TmsNdrEvent,
+  options?: { now?: string },
+): Promise<{ shipment: ShipmentRow; inserted: boolean; updated: boolean }> {
+  const res = await upsertShipmentEvent(db, tenantId, event, options);
+  const row = await getShipmentById(db, tenantId, res.id);
+  if (!row) {
+    throw new Error(`Failed to upsert shipment ${res.id}`);
+  }
+  return { shipment: row, inserted: res.inserted, updated: res.updated };
 }
 
 export async function getShipmentById(
