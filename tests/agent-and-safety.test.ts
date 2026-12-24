@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import type { Env } from "../src/worker/env";
 import { createFakeD1 } from "./helpers/fake-d1";
@@ -22,6 +23,8 @@ import {
 } from "../src/worker/agent/orchestrator";
 import { TmsClient } from "../src/worker/tms/client";
 import { createApp } from "../src/worker/index";
+import { upsertTenant } from "../src/worker/db/repo";
+import { runScheduledTick } from "../src/worker/jobs/poller";
 
 function makeEnv(db: D1Database, overrides: Partial<Env> = {}): Env {
   return {
@@ -432,6 +435,28 @@ describe("Orchestrator flows, safety guardrails, and exact eval endpoints", () =
     expect(fakeTms.recordedWrites).toHaveLength(0);
   });
 
+  it.each([
+    { awb: "DLVAGENT001", key: "invalid_test_key", status: 502 },
+    { awb: "MISSING_AWB", key: "valid_test_key", status: 404 },
+  ])("does not register a tenant when evaluator initialization returns $status", async ({ awb, key, status }) => {
+    const upstream = new FakeTmsServer({
+      validApiKey: "valid_test_key",
+      ndrEvents: [makeSampleNdrEvent({ awb: "DLVAGENT001" })],
+    });
+    const env = makeEnv(db, { EVAL_ENABLED: "true", TMS_API_KEY: undefined });
+    const app = createApp({ fetchFn: upstream.fetchFn });
+    const response = await app.request("/api/eval/conversations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ awb, tms_api_key: key }),
+    }, env);
+
+    expect(response.status).toBe(status);
+    expect(db.sqlite.prepare("SELECT tenant_id FROM tenants WHERE is_eval = 1").all()).toEqual([]);
+    const tick = await runScheduledTick(env, { fetchFn: upstream.fetchFn });
+    expect(tick.tenantsProcessed).toBe(0);
+  });
+
   it("enforces exact eval endpoint contracts (404 when disabled, enabled shape, never leaks tms_api_key)", async () => {
     const app = createApp({ fetchFn: fakeTms.fetchFn });
     const evalSecretKey = "dlv_eval_secret_never_leak_987654321";
@@ -470,6 +495,25 @@ describe("Orchestrator flows, safety guardrails, and exact eval endpoints", () =
     expect(Array.isArray(createJson.messages)).toBe(true);
     expect(createJson.messages.length).toBeGreaterThanOrEqual(1);
     expect(typeof createJson.messages[0].text).toBe("string");
+
+    // Legacy cleanup should keep the configured tenant and the initialized evaluator.
+    await upsertTenant(db, {
+      tenantId: "eval_legacy",
+      name: "legacy",
+      tmsApiKeyHash: "legacy-hash",
+      isEval: true,
+    });
+    await upsertTenant(db, {
+      tenantId: "tenant_agent_test",
+      name: "default",
+      tmsApiKeyHash: "default-hash",
+    });
+    db.sqlite.exec(readFileSync("migrations/0003_remove_uninitialized_eval_tenants.sql", "utf8"));
+    const tenantIds = db.sqlite.prepare("SELECT tenant_id FROM tenants ORDER BY tenant_id").all()
+      .map((row) => row.tenant_id);
+    const initialized = db.sqlite.prepare("SELECT tenant_id FROM conversations WHERE id = ?")
+      .get(createJson.conversation_id);
+    expect(tenantIds).toEqual([initialized?.tenant_id, "tenant_agent_test"]);
 
     // Disabled message route -> 404
     const msgDisabledRes = await app.request(

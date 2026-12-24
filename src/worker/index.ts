@@ -217,32 +217,16 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
     const { awb, tms_api_key } = parsed.data;
     const keyHash = await sha256Hex(tms_api_key);
     const tenantId = `eval_${keyHash.slice(0, 16)}`;
-    const encSecret = c.env.SESSION_SECRET || "dev-local-session-secret-change-in-prod";
-    const tmsApiKeyEnc = await encryptSecret(tms_api_key, encSecret);
-
-    await upsertTenant(c.env.DB, {
-      tenantId,
-      name: `eval-${tenantId}`,
-      tmsApiKeyHash: keyHash,
-      tmsApiKeyEnc,
-      isEval: true,
-    });
-
     const tms = makeTmsClient(c.env, tms_api_key, opts?.fetchFn);
+    let view;
     try {
-      const view = await openConversation({
+      view = await openConversation({
         db: c.env.DB,
         env: c.env,
         tenantId,
         awb,
         channel: "eval",
         tms,
-      });
-      return c.json({
-        conversation_id: view.id,
-        messages: view.messages
-          .filter((m) => m.sender === "bot")
-          .map((m) => ({ text: m.text })),
       });
     } catch (err) {
       const msg = redactPii(err instanceof Error ? err.message : "Failed to load NDR");
@@ -253,6 +237,24 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
           : 502;
       return c.json({ error: msg }, status);
     }
+
+    // Register only after initialization so rejected requests cannot add cron work.
+    const encSecret = c.env.SESSION_SECRET || "dev-local-session-secret-change-in-prod";
+    const tmsApiKeyEnc = await encryptSecret(tms_api_key, encSecret);
+    await upsertTenant(c.env.DB, {
+      tenantId,
+      name: `eval-${tenantId}`,
+      tmsApiKeyHash: keyHash,
+      tmsApiKeyEnc,
+      isEval: true,
+    });
+
+    return c.json({
+      conversation_id: view.id,
+      messages: view.messages
+        .filter((m) => m.sender === "bot")
+        .map((m) => ({ text: m.text })),
+    });
   });
 
   app.post("/api/eval/conversations/:id/messages", async (c) => {
