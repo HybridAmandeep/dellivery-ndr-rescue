@@ -67,7 +67,7 @@ cp .env.example .dev.vars
 | `OPS_USERNAME` | Login username for `/ops` | Chosen by operator | `ops` |
 | `OPS_PASSWORD` | Login password for `/ops` (and Bearer token for n8n) | Chosen by operator | `replace-with-strong-password` |
 | `SESSION_SECRET` | Random 32+ byte secret encrypting stored eval keys | Generate locally | 64 random hex chars |
-| `WEBHOOK_SECRET` | Optional shared secret for `POST /api/webhooks/ndr` (`X-Webhook-Secret`) | Generate locally | `""` |
+| `WEBHOOK_SECRET` | Required shared secret for `POST /api/webhooks/ndr` (`X-Webhook-Secret`) | Generate locally | `""` (webhook disabled) |
 | `GEMINI_API_KEY` | Optional Google AI Studio key for Gemini 3.5 Flash-Lite fallback | https://aistudio.google.com/ | `""` (deterministic mode works if blank) |
 | `REMINDER_DELAY_MINUTES` | Minutes before sending the single follow-up reminder | Configurable | `15` |
 | `ESCALATION_AFTER_REMINDER_MINUTES` | Minutes after reminder before escalating to Ops | Configurable | `30` |
@@ -136,7 +136,7 @@ Six importable workflows live in `n8n/`:
 
 Steps when Docker/n8n is available:
 1. Start n8n: `docker compose up -d n8n` (UI at `http://localhost:5678`).
-2. Set environment variables inside n8n: `APP_BASE_URL` (`http://app:8787` or `http://127.0.0.1:8787`), `WEBHOOK_SECRET`, and `OPS_PASSWORD`.
+2. Set environment variables inside n8n: `APP_BASE_URL` (`http://app:8787` or `http://127.0.0.1:8787`), `WEBHOOK_SECRET` (matching the app), and `OPS_PASSWORD`.
 3. In n8n UI → **Workflows → Import from File**, import each JSON from `n8n/`.
 4. Toggle **Active** on the workflows you want to run.
 5. Test Workflow 1 by posting a sample NDR JSON to `http://localhost:5678/webhook/dellivery-ndr-created`.

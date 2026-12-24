@@ -795,11 +795,12 @@ export function createApp(opts?: { fetchFn?: typeof fetch }) {
   // --- Webhook Ingestion (for TMS / n8n ndr.created automation) ---
   app.post("/api/webhooks/ndr", async (c) => {
     const secret = c.env.WEBHOOK_SECRET?.trim();
-    if (secret) {
-      const provided = c.req.header("X-Webhook-Secret") || "";
-      if (!(await safeTimingEqual(provided, secret))) {
-        return c.json({ error: "Invalid webhook signature" }, 401);
-      }
+    if (!secret) {
+      return c.json({ error: "Webhook is not configured" }, 503);
+    }
+    const provided = c.req.header("X-Webhook-Secret") || "";
+    if (!safeTimingEqual(provided, secret)) {
+      return c.json({ error: "Invalid webhook signature" }, 401);
     }
     const tenant = await resolveDefaultTenant(c.env);
     if (!tenant) return c.json({ error: "TMS sandbox key is not configured" }, 503);

@@ -17,7 +17,7 @@ Base URL: `https://d2fx6o52qv8n2b.cloudfront.net` (`Authorization: Bearer <key>`
 
 ### Health & Webhook
 - `GET /api/health` → DB, TMS, eval flag, Gemini, adapter status, IST timestamp
-- `POST /api/webhooks/ndr` → ingests & deduplicates NDR event (`X-Webhook-Secret` checked if `WEBHOOK_SECRET` set)
+- `POST /api/webhooks/ndr` → ingests & deduplicates NDR event (requires a matching `X-Webhook-Secret`; returns `503` if `WEBHOOK_SECRET` is unset or blank, or `401` if the configured secret is missing or incorrect in the request)
 
 ### Mandatory Automated Evaluation Endpoints
 Enabled only when `EVAL_ENABLED=true` **or** `ENABLE_EVAL_ENDPOINTS=true` (`404` otherwise):
@@ -49,7 +49,7 @@ Requires `HttpOnly` cookie from `POST /api/ops/login` or `Authorization: Bearer 
 - `POST /api/ops/poll-now` · `GET /api/ops/brands` · `PUT /api/ops/brands/{brand}` · `GET /api/ops/audit-logs` · `GET /api/ops/adapters`
 
 ## Importable n8n Workflows (`n8n/`)
-n8n serves only as the trigger layer; all state and validation stay in the backend. Configure `APP_BASE_URL`, `WEBHOOK_SECRET`, and `OPS_PASSWORD` inside n8n before activating.
+n8n serves only as the trigger layer; all state and validation stay in the backend. Configure `APP_BASE_URL`, `WEBHOOK_SECRET`, and `OPS_PASSWORD` inside n8n before activating. The NDR workflow adds the app secret to forwarded requests, so restrict access to its incoming webhook to trusted publishers before activating it.
 
 | File | Trigger | Backend Endpoint | Purpose |
 | --- | --- | --- | --- |

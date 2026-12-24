@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/worker/env";
 import { createApp } from "../src/worker/index";
 import { TmsClient } from "../src/worker/tms/client";
@@ -267,6 +267,26 @@ describe("Spec extensions: action links, payment simulation, reconcile, webhook,
     expect(rec.confirmed_from_tms).toBe(1);
     expect(rec.still_uncertain).toBe(0);
     expect(lossyTms.recordedWrites).toHaveLength(writesBeforeReconcile);
+  });
+
+  it.each([
+    { label: "unset", secret: undefined, status: 503 },
+    { label: "empty", secret: "", status: 503 },
+    { label: "whitespace only", secret: "  \t ", status: 503 },
+    { label: "configured but header missing", secret: "wh_secret_12345", status: 401 },
+  ])("rejects NDR webhooks before accessing the database when the secret is $label", async ({ secret, status }) => {
+    const prepare = vi.spyOn(db, "prepare");
+    const res = await app.request(
+      "/api/webhooks/ndr",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(makeSampleNdrEvent()),
+      },
+      { ...env, WEBHOOK_SECRET: secret }
+    );
+    expect(res.status).toBe(status);
+    expect(prepare).not.toHaveBeenCalled();
   });
 
   it("authenticates & deduplicates NDR webhooks and exposes real analytics + audit logs", async () => {
