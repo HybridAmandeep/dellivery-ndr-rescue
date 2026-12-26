@@ -22,6 +22,8 @@ import {
 import { TmsClient } from "../tms/client";
 import { retryPendingWrites } from "../tms/outbox";
 
+import { sendTwilioWhatsAppMessage } from "../features/messaging-adapters";
+
 export interface PollNdrResult {
   tenantId: string;
   pagesFetched: number;
@@ -272,6 +274,24 @@ export async function sweepReminders(opts: {
       metadata: { kind: "single_reminder" },
       createdAt: nowIso,
     });
+
+    // Optional WhatsApp delivery of the same reminder (Twilio sandbox).
+    // Config-gated inside the adapter: no secrets = no-op. Fail-safe:
+    // a WhatsApp failure must never break the reminder sweep.
+    try {
+      const digits = shipment.customer_phone.replace(/\D/g, "");
+      const toE164 =
+        digits.length === 10
+          ? `+91${digits}`
+          : digits.length === 12 && digits.startsWith("91")
+            ? `+${digits}`
+            : "";
+      if (toE164) {
+        await sendTwilioWhatsAppMessage(opts.env, toE164, text);
+      }
+    } catch {
+      // Non-fatal: web-chat reminder already stored above.
+    }
 
     await updateConversation(opts.db, conv.id, opts.tenantId, {
       reminder_sent_at: nowIso,
